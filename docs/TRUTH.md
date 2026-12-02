@@ -538,7 +538,7 @@ whose best candidate carries return_YYYY data, so CAGR alone never draws the cha
 CAGR line uses the neutral `--text` colour so it reads as the long-run trend, not one more
 year.
 
-## Plugin: coder findings go to the next generation's ideators (2026-12-02, task TASK-PENDING)
+## Plugin: coder findings go to the next generation's ideators (2026-12-02, task 1458)
 
 Agents share measured results, not untested ideas. A coder that learns something the CSV
 does not show appends one sentence to `<workspace>/findings.jsonl` with
