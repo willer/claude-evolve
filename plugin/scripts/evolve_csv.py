@@ -21,21 +21,26 @@ Commands:
   set-field <id> <col> <value>
   top-performers [--n N]      -> JSON list of best completed candidates
   context [--n N]             -> JSON ideation context (generation, top performers,
-                                 brief, notes, existing descriptions, and
-                                 cross_evolution_wins from sibling workspaces).
+                                 brief, notes, coder findings, existing descriptions,
+                                 and cross_evolution_wins from sibling workspaces).
                                  [--siblings-root DIR] [--sibling-count N] [--no-siblings]
   next-ids <generation> <count>   -> JSON list of unused IDs for a generation
   append-ideas <json>         -> append ideas; <json> is a list of
                                  {id,basedOnId,description,idea-LLM?}
+  add-finding <id> <kind> <text>  -> append one coder finding about a scored or
+                                 failed candidate to findings.jsonl; the scores
+                                 come from the CSV. Prints the stored record.
 """
 
 import argparse
 import json
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
-from evolve_common import add_workspace_args, load_workspace, PLUGIN_ROOT
+from evolve_common import (add_workspace_args, load_workspace, parent_performance,
+                           FINDING_KINDS, PLUGIN_ROOT)
 
 sys.path.insert(0, str(PLUGIN_ROOT))
 from lib.evolution_csv import EvolutionCSV
@@ -244,6 +249,54 @@ def cmd_append_ideas(csv, args):
     _emit({"added": added})
 
 
+FINDINGS_FILE = "findings.jsonl"
+FINDINGS_LIMIT = 100  # newest findings handed to ideation
+
+
+def cmd_add_finding(csv, ws, args):
+    """Append one coder finding. Runs under the CSV lock, so appends never interleave."""
+    text = " ".join(args.text.split())
+    if not text:
+        print("[ERROR] add-finding: the finding text is empty", file=sys.stderr)
+        sys.exit(1)
+    info = csv.get_candidate_info(args.id)
+    if not info:
+        print(f"[ERROR] add-finding: {args.id} is not in evolution.csv", file=sys.stderr)
+        sys.exit(1)
+    record = {
+        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "id": info["id"],
+        "basedOnId": info["basedOnId"],
+        "description": info["description"],
+        "status": info["status"],
+        "performance": info["performance"],
+        "parent_performance": parent_performance(csv, info["basedOnId"]),
+        "kind": args.kind,
+        "finding": text,
+    }
+    # AIDEV-NOTE: [inert] is a measured claim, so the CSV must back it. A belief from
+    # reading the code ("this path cannot fire") is a `mechanism` finding instead.
+    if args.kind == "inert":
+        own, parent = record["performance"], record["parent_performance"]
+        if not own or not parent or float(own) != float(parent):
+            print(f"[ERROR] add-finding: inert needs a score equal to the parent's; {args.id} has "
+                  f"{own or 'no score'} and its parent has {parent or 'no score'}. "
+                  "Use `mechanism` for a fact seen in the code.", file=sys.stderr)
+            sys.exit(1)
+    with (ws.evolution_dir / FINDINGS_FILE).open("a") as fh:
+        fh.write(json.dumps(record) + "\n")
+    _emit(record)
+
+
+def load_findings(ws):
+    """The newest FINDINGS_LIMIT coder findings, oldest first."""
+    path = ws.evolution_dir / FINDINGS_FILE
+    if not path.exists():
+        return []
+    lines = [line for line in path.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in lines[-FINDINGS_LIMIT:]]
+
+
 def cmd_params(ws):
     _emit({
         "evolution_dir": str(ws.evolution_dir),
@@ -319,6 +372,7 @@ def cmd_context(csv, ws, args):
         "top_performers": top,
         "brief": brief,
         "notes": notes,
+        "findings": load_findings(ws),
         "existing_descriptions": existing,
         "cross_evolution_wins": cross,
         "num_elites": ws.num_elites,
@@ -350,6 +404,8 @@ def main():
     p.add_argument("--no-siblings", action="store_true", help="Disable cross-evolution wins discovery")
     p = sub.add_parser("next-ids"); p.add_argument("generation", type=int); p.add_argument("count", type=int)
     p = sub.add_parser("append-ideas"); p.add_argument("json")
+    p = sub.add_parser("add-finding"); p.add_argument("id")
+    p.add_argument("kind", choices=sorted(FINDING_KINDS)); p.add_argument("text")
 
     args = parser.parse_args()
     ws = load_workspace(args.working_dir, args.config)
@@ -361,6 +417,9 @@ def main():
     with EvolutionCSV(str(ws.csv_path)) as csv:
         if args.command == "context":
             cmd_context(csv, ws, args)
+            return
+        if args.command == "add-finding":
+            cmd_add_finding(csv, ws, args)
             return
         handlers = {
             "stats": cmd_stats,

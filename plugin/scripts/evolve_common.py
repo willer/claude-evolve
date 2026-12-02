@@ -215,6 +215,27 @@ def load_workspace(working_dir: str = None, config_path: str = None) -> Workspac
     )
 
 
+# AIDEV-NOTE: Coder findings (2026-12-02). A coder appends what it MEASURED about one
+# candidate to <evolution_dir>/findings.jsonl (`evolve_csv.py add-finding`); ideation
+# prompts carry the newest ones (ideate_branch.build_prompt). The kinds are facts about
+# mechanism only. There is deliberately no kind for "value X scored best": that is tuning
+# by replay on the scored data (see NO_REPLAY_TUNING in ideate_branch.py).
+FINDING_KINDS = {
+    "inert": "the change did not alter behaviour on the evaluated data: it scored exactly as its parent",
+    "failed": "the candidate crashed or failed evaluation for the stated cause",
+    "unclear": "the idea could not be built as described, for the stated reason",
+    "mechanism": "a fact about how the code behaves, seen in the code or the evaluator's output",
+}
+
+
+def parent_performance(csv, based_on_id: str) -> str:
+    """Score of a candidate's primary parent as the CSV holds it; '' when it has none."""
+    parent = (based_on_id or "").split(",")[0].strip()
+    if not parent:
+        return ""
+    return (csv.get_candidate_info(parent) or {}).get("performance", "")
+
+
 def add_workspace_args(parser):
     """Add the standard --working-dir / --config options to an argparse parser."""
     parser.add_argument("--working-dir", help="Path to the evolution workspace (dir containing config.yaml)")

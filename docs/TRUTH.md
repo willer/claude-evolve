@@ -537,3 +537,24 @@ CAGR is added only when the CSV has year columns: `yearRow` exists only for gene
 whose best candidate carries return_YYYY data, so CAGR alone never draws the chart. The
 CAGR line uses the neutral `--text` colour so it reads as the long-run trend, not one more
 year.
+
+## Plugin: coder findings go to the next generation's ideators (2026-12-02, task TASK-PENDING)
+
+Agents share measured results, not untested ideas. A coder that learns something the CSV
+does not show appends one sentence to `<workspace>/findings.jsonl` with
+`evolve_csv.py add-finding <id> <kind> <text>`. The script, not the coder, copies the
+candidate's description, status, score and parent score from the CSV. `context` returns
+the newest 100 findings and `ideate_branch.build_prompt` puts them in every strategy's
+prompt as untrusted data, so every idea source reads them.
+
+The kinds are `inert`, `failed`, `unclear` and `mechanism` (`FINDING_KINDS` in
+`plugin/scripts/evolve_common.py`). `inert` is refused unless the candidate's score
+equals its parent's. There is no kind for "this value scored best": that is tuning by
+replay on the scored data. `score.py` prints `parent_score` so the coder can see an
+inert result without another call.
+
+Ideation branches stay isolated from each other. The reason for the design: in "The
+Amazing Effectiveness of Agent Teams" (arXiv:2611.09798) the teams that won posted
+measured wins and failures, and a larger shared channel did worse. Not measured here
+yet: whether findings raise the rate of new board bests. Pinned by
+`plugin/tests/test_coder_findings.py`.

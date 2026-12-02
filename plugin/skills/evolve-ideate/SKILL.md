@@ -21,7 +21,7 @@ RUN=/tmp/evolve-ideate/$(basename "$WS")-$(date +%s); mkdir -p "$RUN"
 python3 "$PLUGIN_ROOT/scripts/evolve_csv.py" --working-dir "$WS" context --n 5 > "$RUN/ctx.json"
 python3 -c "
 import json; d=json.load(open('$RUN/ctx.json'))
-print({k:(v if k not in ('brief','notes','existing_descriptions','top_performers','cross_evolution_wins') else '<%d>'%len(v)) for k,v in d.items()})
+print({k:(v if k not in ('brief','notes','findings','existing_descriptions','top_performers','cross_evolution_wins') else '<%d>'%len(v)) for k,v in d.items()})
 for p in d['top_performers'][:8]: print(' ', p['id'], p['basedOnId'], round(p['performance'],6), p['description'][:110].replace(chr(10),' '))"
 ```
 

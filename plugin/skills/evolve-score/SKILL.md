@@ -28,7 +28,7 @@ python3 "$CLAUDE_PLUGIN_ROOT/scripts/score.py" --working-dir "<WORKING_DIR>" <CA
 
 - `<WORKING_DIR>` is the evolution workspace (the directory containing `config.yaml`). If the user didn't specify one, omit `--working-dir` and let it auto-detect `evolution/config.yaml` or `./config.yaml`.
 - The script prints **one JSON line on stdout** (everything else is stderr noise you can ignore):
-  - success: `{"id":"...","ok":true,"score":1.23,"status":"complete","extra":{...}}`
+  - success: `{"id":"...","ok":true,"score":1.23,"parent_score":1.2,"status":"complete","extra":{...}}`
   - failure: `{"id":"...","ok":false,"status":"failed|failed-validation","error":"...","stage":"syntax|validator|evaluator"}`
 
 The script has already written the status and performance to `evolution.csv` either way — you do not touch the CSV yourself.

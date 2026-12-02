@@ -54,6 +54,13 @@ no flag they auto-detect `evolution/config.yaml` or `./config.yaml`. The
   tiers, and an Ollama-embedding novelty filter are intentionally left out for
   simplicity.) Novelty is enforced by handing the ideators the existing
   descriptions and telling them to stay distinct.
+- **Coder findings.** A coder that learns something the CSV does not show (the
+  change was inert, the evaluator crashed for a named cause, the idea could not be
+  built as described) appends one sentence to the workspace's `findings.jsonl` with
+  `evolve_csv.py add-finding`. The script takes the scores from the CSV, and the
+  newest 100 findings go into every ideation prompt. This is the only channel
+  between agents besides `evolution.csv`: ideation branches stay isolated from each
+  other.
 - **`scripts/`** are thin JSON-emitting CLIs the skills call:
   `evolve_csv.py` (all CSV reads/writes + ideation context), `ideate_branch.py`
   (assembles one ideation branch's prompt from the context; runs the external

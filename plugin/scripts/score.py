@@ -13,7 +13,8 @@ JSON metric fields, and prints a JSON result.
 On failure: sets an appropriate failed-* status and exits non-zero.
 
 Output JSON (always):
-  {"id":"...","ok":true,"score":1.23,"status":"complete","extra":{...}}
+  {"id":"...","ok":true,"score":1.23,"parent_score":1.2,"status":"complete","extra":{...}}
+  (parent_score is null when the candidate has no scored parent)
   {"id":"...","ok":false,"status":"failed","error":"...","stage":"syntax|validator|evaluator"}
 
 Exit codes: 0 ok; 1 syntax/validator/eval failure (status written).
@@ -26,7 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from evolve_common import add_workspace_args, load_workspace, PLUGIN_ROOT
+from evolve_common import add_workspace_args, load_workspace, parent_performance, PLUGIN_ROOT
 
 sys.path.insert(0, str(PLUGIN_ROOT))
 from lib.evolution_csv import EvolutionCSV
@@ -145,8 +146,11 @@ def main():
         csv.update_candidate_performance(args.id, str(score))
         for k, v in extra.items():
             csv.update_candidate_field(args.id, k, str(v))
+        info = csv.get_candidate_info(args.id) or {}
+        parent = parent_performance(csv, info.get("basedOnId", ""))
 
     emit_and_exit({"id": args.id, "ok": True, "score": score,
+                   "parent_score": float(parent) if parent else None,
                    "status": "complete", "extra": extra}, 0)
 
 

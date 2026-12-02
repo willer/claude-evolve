@@ -97,6 +97,27 @@ Repeat up to K times:
    It prints one JSON line with the result and has already written the CSV.
    Note the score or failure; do not dump evaluator output.
 
+4. FINDING — only when you learned something the CSV does not show. Most
+   candidates need none; an ordinary score change needs none. A candidate you
+   refused or failed in step 2 never reaches step 3: file its finding before
+   you claim the next one.
+     python3 "<PLUGIN_ROOT>/scripts/evolve_csv.py" --working-dir "<WORKING_DIR>" add-finding <id> <kind> '<one sentence>'
+   The next generation's ideators read these, so one true sentence stops them
+   spending a candidate on the same dead end. Kinds:
+   - inert     — `score` equals `parent_score` in the step 3 result: the change
+                 did nothing on the evaluated data. Name the path that never
+                 fires or the knob that never binds, if you saw it. The script
+                 refuses `inert` when the two scores differ.
+   - failed    — the candidate crashed or failed evaluation; give the root cause.
+   - unclear   — you refused it or could not build it as described (step 2);
+                 say what was missing or contradictory.
+   - mechanism — a fact about how the parent's code behaves that the
+                 description got wrong.
+   Write what you saw in the code or in the evaluator's output, never a guess.
+   The script adds the scores itself. Never say which value of a constant scored
+   best, and never advise a value to try: that is tuning by replay on the scored
+   data.
+
 After K candidates (or on drained), RETURN ONE line summarizing tersely. Tag
 each candidate's coder (codex/opus) so the dashboard shows who won, e.g.:
   cycled — gen03-001 score=1.23(codex), gen03-002 refused(unclear), gen03-003 score=0.98(opus)
