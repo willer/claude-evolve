@@ -17,7 +17,7 @@ from typing import List, Tuple, Optional, Dict, Any
 class EvolutionCSV:
     """Unified CSV operations for evolution system."""
     
-    def __init__(self, csv_path: str, lock_timeout: int = 10):
+    def __init__(self, csv_path: str, lock_timeout: int = 60):
         """Initialize with CSV file path and lock timeout."""
         self.csv_path = csv_path
         self.lock_timeout = lock_timeout
