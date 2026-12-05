@@ -30,7 +30,7 @@ class Config:
         'parallel': {
             'enabled': False,
             'max_workers': 4,
-            'lock_timeout': 10
+            'lock_timeout': 120
         },
         'auto_ideate': True,
         'max_retries': 3

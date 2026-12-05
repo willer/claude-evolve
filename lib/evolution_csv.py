@@ -50,7 +50,8 @@ def in_generation_window(candidate_id: str, min_generation: Optional[int],
 class EvolutionCSV:
     """Unified CSV operations for evolution system."""
     
-    def __init__(self, csv_path: str, lock_timeout: int = 10):
+    def __init__(self, csv_path: str, lock_timeout: int = 120):
+        # AIDEV-NOTE: was 10s; a worker's post-score write on a 6MB CSV on a loaded box holds the lock ~13s, which crashed the runner's stats poll (2026-11-16, 1d-fndf-inv).
         """Initialize with CSV file path and lock timeout."""
         self.csv_path = csv_path
         self.lock_timeout = lock_timeout

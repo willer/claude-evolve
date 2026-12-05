@@ -20,7 +20,7 @@ assembly deterministically instead:
                             same, but through a headless `claude -p` pointed at
                             OpenRouter (the Spaces claude/grok route). No subagent.
 
-The skill's dice roll uses ENABLED_SOURCES (opus / fable / codex GPT-6 Astra / argon / grok);
+The skill's dice roll uses ENABLED_SOURCES (opus / fable / codex GPT-6.2 Astra / argon / grok);
 carbon is wired but not rolled, so adding it to the roll is a one-line edit.
 
 Usage:
@@ -48,7 +48,7 @@ from evolve_common import add_workspace_args, load_workspace, FINDING_KINDS
 
 # AIDEV-NOTE: model routing for the ideation dice roll lives HERE, not in the
 # skill prose. Change a model in one place.
-CODEX_MODEL = "gpt-6-astra"
+CODEX_MODEL = "gpt-6.2-astra"
 CODEX_EFFORT = "xhigh"
 ARGON_MODEL = "gemini-4-argon-high"  # agy bakes effort into the model ID; high is Argon's top tier
 ARGON_PREFACE = ("Tools: shell commands (run_command) are DENIED in this session. To inspect files use "
@@ -64,7 +64,7 @@ OPENROUTER_BASE = "https://openrouter.ai/api"  # claude appends /v1/messages its
 SUBAGENT_SOURCES = ("opus", "fable")  # answered by a pinned ideator subagent, not run here
 SOURCES = SUBAGENT_SOURCES + ("codex", "argon") + tuple(OPENROUTER_MODELS)  # everything the script can run
 # AIDEV-NOTE: Nov 10 2026 policy — the roll is a d8: 1/8 Opus 5.5 high, 3/8 Fable 5.2 high,
-# 2/8 GPT-6 Astra xhigh, 1/8 Gemini 4 Argon high, 1/8 Grok 4.7 max. Fable got the largest
+# 2/8 GPT-6.2 Astra xhigh, 1/8 Gemini 4 Argon high, 1/8 Grok 4.7 max. Fable got the largest
 # share: measured Oct 16-Nov 9 it set a new board best on 12.3% of scored ideas vs Opus 11.3%,
 # Astra 8.4%, Grok 7.2% (Argon 4/45 beat parent, too few to judge). Carbon is wired, not rolled.
 ENABLED_SOURCES = ("opus", "fable", "codex", "argon", "grok")
