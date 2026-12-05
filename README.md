@@ -72,7 +72,7 @@ score, edits the evaluator, or touches `algorithm.py`. Workers only write
 
 | Step | Who |
 |------|-----|
-| Ideation | Dice roll per branch (d8): 1/8 Claude Opus 5.5 (high), 3/8 Claude Fable 5.2 (high), 2/8 Codex GPT-6.2 Astra (xhigh), 1/8 Gemini 4 Argon (high, via Google's Antigravity CLI `agy`), 1/8 Grok 4.7 (max, via `claude -p` routed to OpenRouter) |
+| Ideation | Dice roll per branch (d8): 1/8 Claude Opus 5.5 (high), 3/8 Claude Fable 5.2 (high), 2/8 Codex GPT-6.2 Astra (xhigh), 1/8 Gemini 4 Neon (xhigh, via Google's Antigravity CLI `agy`), 1/8 Grok 4.7 (max, via `claude -p` routed to OpenRouter) |
 | Coding | Codex GPT-5.6 Luna writes first; a Claude Opus worker (medium) judges the diff and codes it itself if Codex fell short |
 | Scoring | Deterministic script under the sandbox; no model judgment |
 
@@ -86,7 +86,7 @@ an environment fault rather than silently degrading.
 - Python 3 (stdlib only; PyYAML is used if present).
 - Claude Code with access to Opus, or Codex (see host note above).
 - `codex` CLI on PATH for the coding first pass and the Codex ideation roll.
-- `agy` (Google Antigravity CLI), signed in, for the Argon ideation roll (optional; run `agy` once to sign in).
+- `agy` (Google Antigravity CLI), signed in, for the Neon ideation roll (optional; run `agy` once to sign in).
 - An `OPENROUTER_API_KEY` exported by `~/.zprofile` for the Grok ideation roll (optional). The Grok branch runs through the `claude` CLI, so there is nothing else to install.
 - macOS: `sandbox-exec` isolates evaluations (no network, workspace-only writes).
   Linux gets memory and CPU limits only.

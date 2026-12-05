@@ -558,3 +558,17 @@ Amazing Effectiveness of Agent Teams" (arXiv:2611.09798) the teams that won post
 measured wins and failures, and a larger shared channel did worse. Not measured here
 yet: whether findings raise the rate of new board bests. Pinned by
 `plugin/tests/test_coder_findings.py`.
+
+## Gemini 4 Neon takes Argon's ideation slot (2026-12-05)
+
+The roll is a d8: 1/8 Opus 5.5 high, 3/8 Fable 5.2 high, 2/8 GPT-6.2 Astra xhigh,
+1/8 Gemini 4 Neon xhigh, 1/8 Grok 4.7 max. Source `neon` replaces `argon` in
+`ENABLED_SOURCES` (`plugin/scripts/ideate_branch.py`). The operator asked for Neon
+because users rate it well. It took Argon's slot, not a new one, because `agy` 1.5.25
+no longer offers `gemini-4-argon-*`: every `argon` roll failed with "model not
+recognized" and re-rolled. `agy` bakes effort into the model ID
+(`gemini-4-neon-low|medium|high|xhigh`), and xhigh is Neon's top tier. Neon runs on
+the normal `agy` sign-in, unlike Carbon on `agy` (see the Carbon note on paid GCP).
+Neon uses the same `agy` route Argon used (stdin stream-json, `--sandbox`, workspace
+parent in `--add-dir`, file-tools preface; see the Argon entry above). Ideas are
+tagged `idea-LLM=neon`, and old rows keep `argon`. Plugin 0.3.12.

@@ -1,6 +1,8 @@
 # Plan
 
 No open items. Completed and accepted work is in git history (`git log docs/PLAN.md`).
+- [x] add Gemini 4 Neon (xhigh, via `agy`) to the ideation roll in Argon's 1/8 slot (agy dropped Argon)
+  - `neon` source in `ideate_branch.py`, evolve-ideate roll and re-roll text, evolve skill, both READMEs, both manifests. Plugin 0.3.12. See TRUTH.
 - [x] reweight ideation toward Fable 5.2: d8 roll, 1/8 Opus 5.5, 3/8 Fable 5.2, 2/8 Astra, 1/8 Argon, 1/8 Grok
   - evolve-ideate roll + re-roll example, `ideate_branch.py` policy note, both READMEs. See TRUTH.
 - [x] add Fable 5.1 high back to the ideation roll for idea diversity: 2/6 Opus 5.5 high, 1/6 Fable 5.1 high, 2/6 Astra xhigh, 1/6 Grok 4.7

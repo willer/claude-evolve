@@ -14,13 +14,13 @@ assembly deterministically instead:
                             which reads it and answers.
   --source codex            write the prompt file, run `codex exec` on it,
                             parse its JSON array, write <out>. No subagent.
-  --source argon            same, through Google's Antigravity CLI (`agy`,
-                            Gemini 4 Argon). No subagent.
+  --source neon             same, through Google's Antigravity CLI (`agy`,
+                            Gemini 4 Neon). No subagent.
   --source grok|carbon
                             same, but through a headless `claude -p` pointed at
                             OpenRouter (the Spaces claude/grok route). No subagent.
 
-The skill's dice roll uses ENABLED_SOURCES (opus / fable / codex GPT-6.2 Astra / argon / grok);
+The skill's dice roll uses ENABLED_SOURCES (opus / fable / codex GPT-6.2 Astra / neon / grok);
 carbon is wired but not rolled, so adding it to the roll is a one-line edit.
 
 Usage:
@@ -50,8 +50,8 @@ from evolve_common import add_workspace_args, load_workspace, FINDING_KINDS
 # skill prose. Change a model in one place.
 CODEX_MODEL = "gpt-6.2-astra"
 CODEX_EFFORT = "xhigh"
-ARGON_MODEL = "gemini-4-argon-high"  # agy bakes effort into the model ID; high is Argon's top tier
-ARGON_PREFACE = ("Tools: shell commands (run_command) are DENIED in this session. To inspect files use "
+NEON_MODEL = "gemini-4-neon-xhigh"  # agy bakes effort into the model ID; xhigh is Neon's top tier
+NEON_PREFACE = ("Tools: shell commands (run_command) are DENIED in this session. To inspect files use "
                  "only view_file, list_dir, grep_search and find_by_name. If any tool is denied, carry "
                  "on without it — you must still end with the JSON array.\n\n")
 OPENROUTER_MODELS = {
@@ -62,12 +62,13 @@ OPENROUTER_MODELS = {
 OPENROUTER_EFFORT = {"grok": "max", "carbon": "high"}
 OPENROUTER_BASE = "https://openrouter.ai/api"  # claude appends /v1/messages itself
 SUBAGENT_SOURCES = ("opus", "fable")  # answered by a pinned ideator subagent, not run here
-SOURCES = SUBAGENT_SOURCES + ("codex", "argon") + tuple(OPENROUTER_MODELS)  # everything the script can run
-# AIDEV-NOTE: Nov 10 2026 policy — the roll is a d8: 1/8 Opus 5.5 high, 3/8 Fable 5.2 high,
-# 2/8 GPT-6.2 Astra xhigh, 1/8 Gemini 4 Argon high, 1/8 Grok 4.7 max. Fable got the largest
+SOURCES = SUBAGENT_SOURCES + ("codex", "neon") + tuple(OPENROUTER_MODELS)  # everything the script can run
+# AIDEV-NOTE: Dec 5 2026 policy — the roll is a d8: 1/8 Opus 5.5 high, 3/8 Fable 5.2 high,
+# 2/8 GPT-6.2 Astra xhigh, 1/8 Gemini 4 Neon xhigh, 1/8 Grok 4.7 max. Fable got the largest
 # share: measured Oct 16-Nov 9 it set a new board best on 12.3% of scored ideas vs Opus 11.3%,
-# Astra 8.4%, Grok 7.2% (Argon 4/45 beat parent, too few to judge). Carbon is wired, not rolled.
-ENABLED_SOURCES = ("opus", "fable", "codex", "argon", "grok")
+# Astra 8.4%, Grok 7.2%. Neon took Argon's slot when agy 1.5.25 dropped Argon. Carbon is
+# wired, not rolled.
+ENABLED_SOURCES = ("opus", "fable", "codex", "neon", "grok")
 STRATEGIES = ("novel_exploration", "hill_climbing", "structural_mutation", "crossover_hybrid")
 DEFAULT_TIMEOUT = 1800  # 30 min — reasoning models at xhigh routinely take 10+ min
 
@@ -257,8 +258,8 @@ def run_external(source, prompt_file, workdir, timeout):
         with open(prompt_file) as fh:
             proc = subprocess.run(cmd, stdin=fh, capture_output=True, text=True,
                                   cwd=str(workdir), timeout=timeout)
-    elif source == "argon":
-        return _run_argon(prompt_file, workdir, timeout)
+    elif source == "neon":
+        return _run_agy(prompt_file, workdir, timeout)
     else:
         if shutil.which("claude") is None:
             raise RuntimeError("claude CLI not found on PATH")
@@ -329,7 +330,7 @@ def final_turn_text(stream):
     return texts[-1]
 
 
-def _run_argon(prompt_file, workdir, timeout):
+def _run_agy(prompt_file, workdir, timeout):
     if shutil.which("agy") is None:
         raise RuntimeError("agy (Antigravity CLI) not found on PATH")
     # AIDEV-NOTE: agy's -p takes the prompt as an argv value, and prompts run ~300KB,
@@ -339,13 +340,13 @@ def _run_argon(prompt_file, workdir, timeout):
     # confined to cwd + --add-dir dirs, and a denied read ends the turn with an EMPTY answer,
     # so the workspace's parent is added: candidates import shared modules from it (e.g.
     # trading-strategies/orthogonal_signals.py), as codex's read-only sandbox allows. --mode plan
-    # returns an empty response. Argon is NOT usable via OpenRouter + claude -p: it
-    # reports success with an empty result (tested Oct 18 2026). Needs `agy` signed in.
-    # Shell is denied (that denial is what keeps the run read-only), and Argon quits with an
+    # returns an empty response. Gemini 4 Argon was NOT usable via OpenRouter + claude -p (empty
+    # result, Oct 18 2026), hence agy. Needs `agy` signed in.
+    # Shell is denied (that denial is what keeps the run read-only), and Gemini quits with an
     # empty answer when its first `ls` is refused — so steer it to the file tools up front.
-    content = ARGON_PREFACE + Path(prompt_file).read_text()
+    content = NEON_PREFACE + Path(prompt_file).read_text()
     msg = json.dumps({"event": "user", "message": {"role": "user", "content": content}})
-    cmd = ["agy", "--model", ARGON_MODEL, "--sandbox", "--add-dir", str(Path(workdir).resolve().parent),
+    cmd = ["agy", "--model", NEON_MODEL, "--sandbox", "--add-dir", str(Path(workdir).resolve().parent),
            "--disable-slash-commands",
            "--input-format", "stream-json", "--output-format", "stream-json"]
     proc = subprocess.run(cmd, input=msg + "\n", capture_output=True, text=True,
