@@ -572,3 +572,13 @@ the normal `agy` sign-in, unlike Carbon on `agy` (see the Carbon note on paid GC
 Neon uses the same `agy` route Argon used (stdin stream-json, `--sandbox`, workspace
 parent in `--add-dir`, file-tools preface; see the Argon entry above). Ideas are
 tagged `idea-LLM=neon`, and old rows keep `argon`. Plugin 0.3.12.
+
+## GPT-6.3 Astra takes the codex ideation slot (2026-12-11)
+
+The codex source runs `gpt-6.3-astra` at xhigh (`CODEX_MODEL` in
+`plugin/scripts/ideate_branch.py`). It keeps the same 2/8 share of the d8 roll. The
+model ID is pinned with `codex exec -m`, so a new Astra release reaches ideation only
+when this constant changes; Codex's own default model is not used. The ID came from
+Codex CLI 0.177.1's model list (`~/.codex/models_cache.json`), and a one-word
+`codex exec -m gpt-6.3-astra` call at xhigh answered. Ideas stay tagged
+`idea-LLM=codex`. The legacy CLI does not use Astra. Plugin 0.3.13.
