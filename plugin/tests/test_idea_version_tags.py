@@ -7,17 +7,30 @@ import json
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PLUGIN / "scripts"))
 import ideate_branch  # noqa: E402
+import pytest  # noqa: E402
 
 HEADER = "id,basedOnId,description,performance,status,idea-LLM,run-LLM\n"
 
 
 def agent_model(name):
     return re.search(r"^model: (\S+)$", (PLUGIN / "agents" / f"{name}.md").read_text(), re.M).group(1)
+
+
+def release(model):
+    """The complete release in a model ID: claude-opus-5-6 -> 5.6, gemini-4-neon-xhigh -> 4."""
+    return re.search(r"\d+(?:\.\d+)*", re.sub(r"(?<=\d)-(?=\d)", ".", model)).group(0)
+
+
+def test_release_reads_the_whole_version():
+    assert release("claude-opus-5-6") == "5.6"
+    assert release("gemini-4-neon-xhigh") == "4"
+    assert release("gemini-4.1-neon-xhigh") == "4.1"
 
 
 def test_tag_matches_the_pinned_model():
@@ -32,13 +45,17 @@ def test_tag_matches_the_pinned_model():
     for source, model in models.items():
         family, version = ideate_branch.IDEA_TAGS[source].rsplit("-", 1)
         assert family in model
-        assert re.search(rf"(?<!\d){re.escape(version)}(?!\d)", re.sub(r"(\d)-(\d)", r"\1.\2", model)), (source, model)
+        assert version == release(model), (source, model)
 
 
 def test_skill_roll_is_the_agreed_split():
     skill = (PLUGIN / "skills/evolve-ideate/SKILL.md").read_text()
-    arms = re.search(r"case \$r in (.*?) esac", skill).group(1)
-    faces = {src: len(pat.split("|")) for pat, src in re.findall(r"([\d|]+|\*)\) src=(\w+);;", arms)}
+    script = re.search(r"case \$r in .*? esac", skill).group(0)
+    # Run the real shell `case` for every face, so overlapping or missing arms show up.
+    out = subprocess.run(["bash", "-c", f'for r in 0 1 2 3 4 5 6 7; do {script}; echo "$src"; done'],
+                         capture_output=True, text=True, check=True).stdout
+    faces = Counter(out.split())
+    assert "RANDOM % 8" in skill
     assert faces == {"opus": 2, "fable": 2, "codex": 2, "neon": 1, "grok": 1}
     assert set(faces) == set(ideate_branch.ENABLED_SOURCES)
 
@@ -75,3 +92,12 @@ def test_append_ideas_refuses_an_untagged_idea(tmp_path):
     p = run("evolve_csv.py", ws, "append-ideas", json.dumps([{**idea, "idea-LLM": "opus-5.6"}]))
     assert p.returncode == 0, p.stderr
     assert "opus-5.6" in (ws / "evolution.csv").read_text()
+
+
+@pytest.mark.parametrize("tag", ["", "  ", None, 5.6])
+def test_append_ideas_refuses_an_unusable_tag(tmp_path, tag):
+    ws = workspace(tmp_path)
+    good = {"id": "gen01-001", "basedOnId": "", "description": "x", "idea-LLM": "opus-5.6"}
+    p = run("evolve_csv.py", ws, "append-ideas", json.dumps([good, {**good, "id": "gen01-002", "idea-LLM": tag}]))
+    assert p.returncode != 0 and "gen01-002" in p.stderr
+    assert (ws / "evolution.csv").read_text() == HEADER

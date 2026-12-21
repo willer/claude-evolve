@@ -238,7 +238,8 @@ def cmd_append_ideas(csv, args):
         sys.exit(1)
     candidates = []
     for idea in ideas:
-        if not idea.get("idea-LLM"):
+        tag = idea.get("idea-LLM")
+        if not isinstance(tag, str) or not tag.strip():
             print(f"[ERROR] append-ideas: {idea['id']} has no idea-LLM tag; nothing was added", file=sys.stderr)
             sys.exit(1)
         candidates.append({
@@ -246,7 +247,7 @@ def cmd_append_ideas(csv, args):
             "basedOnId": idea.get("basedOnId", ""),
             "description": idea["description"],
             "status": "pending",
-            "idea-LLM": idea["idea-LLM"],
+            "idea-LLM": tag.strip(),
         })
     added = csv.append_candidates(candidates)
     _emit({"added": added})

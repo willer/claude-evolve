@@ -600,5 +600,5 @@ before this keep `opus`, `fable`, `codex`, `neon` and `grok`. So that a tag stay
 ideator agents pin exact model IDs (`claude-opus-5-6`, `claude-fable-5-2`) instead of the
 `opus` and `fable` aliases: a new release reaches ideation only when the agent file and its
 tag change. The coder agent still uses the `opus` alias. `append-ideas` rejects an idea with
-no tag; it used to label it `opus`. Pinned by `plugin/tests/test_idea_version_tags.py`.
-Plugin 0.3.14.
+no tag; it used to label it `opus`. Since plugin 0.3.15 it also rejects a blank or
+non-text tag. Pinned by `plugin/tests/test_idea_version_tags.py`. Plugin 0.3.14.
