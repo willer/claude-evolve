@@ -1,7 +1,7 @@
 ---
 name: ideator-fable
 description: Ideation strategist for claude-evolve. Reads one branch's prompt file (built by scripts/ideate_branch.py) and returns a JSON array of ideas for that branch's strategy — novel exploration, hill climbing, structural mutation, or crossover. Launched by the evolve-ideate skill only for branches whose rolled source is Fable (its twin `ideator` serves Opus rolls); external-model branches run by script with no subagent.
-model: fable
+model: claude-fable-5-2
 effort: high
 ---
 

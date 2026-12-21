@@ -1,6 +1,6 @@
 ---
 name: evolve-ideate
-description: Run one generation of ideation for a claude-evolve workspace. Reads the top performers, BRIEF, and accumulated notes, then runs parallel ideation branches — three isolated framed branches for novel exploration plus one each for hill climbing, structural mutation, and crossover. Each branch rolls its idea source — Opus 5.5 or Fable 5.2 (high, via one pinned ideator subagent) or an external model run directly by script (codex GPT-6.3 Astra, Gemini 4 Neon via Antigravity, or Grok 4.7) — then the best ideas are selected and appended as pending rows in evolution.csv. Use when the user says "ideate", "generate new ideas", "make the next generation", or when the omnibus evolve loop drains its pending queue. Run only ONE ideation at a time per workspace.
+description: Run one generation of ideation for a claude-evolve workspace. Reads the top performers, BRIEF, and accumulated notes, then runs parallel ideation branches — three isolated framed branches for novel exploration plus one each for hill climbing, structural mutation, and crossover. Each branch rolls its idea source — Opus 5.6 or Fable 5.2 (high, via one pinned ideator subagent) or an external model run directly by script (codex GPT-6.3 Astra, Gemini 4 Neon via Antigravity, or Grok 4.7) — then the best ideas are selected and appended as pending rows in evolution.csv. Use when the user says "ideate", "generate new ideas", "make the next generation", or when the omnibus evolve loop drains its pending queue. Run only ONE ideation at a time per workspace.
 argument-hint: "[--working-dir DIR] [count]"
 ---
 
@@ -49,12 +49,12 @@ Split them across the four strategies by the `strategies` counts (skip any with 
 
 **Intents.** If `novel_intents` is non-empty, split the novel slice by its counts in the order the intents appear: the first `count` IDs carry the first intent, the next slice the second, and so on; leftover novel IDs are FREE. Build the `--intents` JSON (`{"<id>":"<intent name>"}`) for the novel branches. The harness carries each intent's `rule` text into the prompt verbatim and never interprets it.
 
-**Sources.** Five sources are rolled — `opus` (Opus 5.5, high), `fable` (Fable 5.2, high: the largest share, for its more current ideas), `codex` (GPT-6.3 Astra, xhigh), `neon` (Gemini 4 Neon, xhigh, via Google's Antigravity CLI `agy`), and `grok` (Grok 4.7 at max, via a headless `claude -p` routed to OpenRouter, the diversity source: it attacks from a different direction). Roll once per branch on an 8-sided die — 1/8 `opus`, 3/8 `fable`, 2/8 `codex`, 1/8 `neon`, 1/8 `grok`. Model IDs and the enabled set live in `scripts/ideate_branch.py` (`ENABLED_SOURCES`), not here.
+**Sources.** Five sources are rolled — `opus` (Opus 5.6, high), `fable` (Fable 5.2, high), `codex` (GPT-6.3 Astra, xhigh), `neon` (Gemini 4 Neon, xhigh, via Google's Antigravity CLI `agy`), and `grok` (Grok 4.7 at max, via a headless `claude -p` routed to OpenRouter, the diversity source: it attacks from a different direction). Roll once per branch on an 8-sided die — 2/8 `opus`, 2/8 `fable`, 2/8 `codex`, 1/8 `neon`, 1/8 `grok`. Model IDs, tags and the enabled set live in `scripts/ideate_branch.py` (`IDEA_TAGS`, `ENABLED_SOURCES`) and `agents/ideator*.md`, not here.
 
 ```bash
 for s in novel_A novel_B novel_C hill_climbing structural_mutation crossover_hybrid; do
   r=$(( RANDOM % 8 ))
-  case $r in 0) src=opus;; 1|2|3) src=fable;; 4|5) src=codex;; 6) src=neon;; *) src=grok;; esac
+  case $r in 0|1) src=opus;; 2|3) src=fable;; 4|5) src=codex;; 6) src=neon;; *) src=grok;; esac
   echo "$s=$src"
 done
 ```
@@ -77,7 +77,7 @@ python3 "$PLUGIN_ROOT/scripts/ideate_branch.py" --working-dir "$WS" --context-fi
 
 `--extra` is where the caller's situational context goes (e.g. "twelve candidates tie exactly at X — knob sweeps on axes A/B/C are inert; propose structural changes only"). Pass the same `--extra` to every branch.
 
-- **External branches (`codex`/`neon`/`grok`):** launch each script call with Bash `run_in_background: true`, all in one message. No `timeout` wrapper (the script has its own 30-min budget). You are notified when each exits. A branch that fails writes `"status":"error"|"timeout"` with the reason. **Re-roll it:** roll again with the same weights over the sources that have not failed this generation (a failed `grok` re-rolls 1/7 `opus`, 3/7 `fable`, 2/7 `codex`, 1/7 `neon`), and relaunch the branch with identical arguments on the new source. Repeat until it succeeds or every source has failed. A source that failed once is out for the rest of the generation, so later failures skip it. Tag the ideas with the source that produced them, and name every failure and its reason in the report.
+- **External branches (`codex`/`neon`/`grok`):** launch each script call with Bash `run_in_background: true`, all in one message. No `timeout` wrapper (the script has its own 30-min budget). You are notified when each exits. A branch that fails writes `"status":"error"|"timeout"` with the reason. **Re-roll it:** roll again with the same weights over the sources that have not failed this generation (a failed `grok` re-rolls 2/7 `opus`, 2/7 `fable`, 2/7 `codex`, 1/7 `neon`), and relaunch the branch with identical arguments on the new source. Repeat until it succeeds or every source has failed. A source that failed once is out for the rest of the generation, so later failures skip it. Tag the ideas with the source that produced them, and name every failure and its reason in the report.
 - **Opus and Fable branches:** run the script in the FOREGROUND (it only writes the prompt and exits instantly), then launch one `Agent` per branch with `subagent_type: "claude-evolve:ideator"` for `opus` or `"claude-evolve:ideator-fable"` for `fable` (no `model` override — each agent pins its own) and this prompt — nothing else:
 
   ```
@@ -96,13 +96,13 @@ External branches: read `"ideas"` from each `<out>` JSON. Opus and Fable branche
 
 Then drop any idea (all strategies) whose constants were chosen, or whose evidence is, a replay of the evaluator's scored windows/folds ("an exact replay scores X"). That is fitting the test set. The same goes for `--extra`: never run such replays to hand branches "evidence". Also drop any idea whose description is a near-duplicate of an existing description or of another new idea. Keep the reserved IDs; don't invent new ones.
 
-Tag each survivor's `idea-LLM` with its branch's source (`opus`, `fable`, `codex`, `neon`, `grok`) — non-novel IDs are disjoint per strategy so map by ID slice; novel winners by the branch that produced them.
+Tag each survivor's `idea-LLM` with the `idea_llm` value from its branch's `<out>` JSON (for example `opus-5.6`), copied exactly; every branch's JSON has it, Opus and Fable included, and `append-ideas` rejects an untagged idea — non-novel IDs are disjoint per strategy so map by ID slice; novel winners by the branch that produced them.
 
 Append the survivors in one call:
 
 ```bash
 python3 "$PLUGIN_ROOT/scripts/evolve_csv.py" --working-dir "$WS" \
-  append-ideas '[{"id":"gen03-001","basedOnId":"","description":"...","idea-LLM":"opus"},{"id":"gen03-002","basedOnId":"gen02-004","description":"...","idea-LLM":"codex"},...]'
+  append-ideas '[{"id":"gen03-001","basedOnId":"","description":"...","idea-LLM":"opus-5.6"},{"id":"gen03-002","basedOnId":"gen02-004","description":"...","idea-LLM":"astra-6.3"},...]'
 ```
 
 It prints `{"added": N}`.

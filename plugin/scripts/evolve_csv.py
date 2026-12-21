@@ -26,7 +26,7 @@ Commands:
                                  [--siblings-root DIR] [--sibling-count N] [--no-siblings]
   next-ids <generation> <count>   -> JSON list of unused IDs for a generation
   append-ideas <json>         -> append ideas; <json> is a list of
-                                 {id,basedOnId,description,idea-LLM?}
+                                 {id,basedOnId,description,idea-LLM}
   add-finding <id> <kind> <text>  -> append one coder finding about a scored or
                                  failed candidate to findings.jsonl; the scores
                                  come from the CSV. Prints the stored record.
@@ -238,12 +238,15 @@ def cmd_append_ideas(csv, args):
         sys.exit(1)
     candidates = []
     for idea in ideas:
+        if not idea.get("idea-LLM"):
+            print(f"[ERROR] append-ideas: {idea['id']} has no idea-LLM tag; nothing was added", file=sys.stderr)
+            sys.exit(1)
         candidates.append({
             "id": idea["id"],
             "basedOnId": idea.get("basedOnId", ""),
             "description": idea["description"],
             "status": "pending",
-            "idea-LLM": idea.get("idea-LLM", "opus"),
+            "idea-LLM": idea["idea-LLM"],
         })
     added = csv.append_candidates(candidates)
     _emit({"added": added})

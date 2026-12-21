@@ -29,7 +29,7 @@ Usage:
       [--frame FRAME] [--intents '{"gen03-001":"alpha"}'] [--extra TEXT]
       [--timeout SECONDS]
 
-<out> is JSON: {"source","strategy","status":"ok|error|timeout","ideas":[...],
+<out> is JSON: {"source","idea_llm","strategy","status":"ok|error|timeout","ideas":[...],
 "error":...,"prompt_file":...}. Exit 0 only on status ok (or for opus/fable, once
 the prompt file is written). The script never switches models itself: a failed
 branch is reported as failed and the orchestrator re-rolls it to another source.
@@ -63,11 +63,20 @@ OPENROUTER_EFFORT = {"grok": "max", "carbon": "high"}
 OPENROUTER_BASE = "https://openrouter.ai/api"  # claude appends /v1/messages itself
 SUBAGENT_SOURCES = ("opus", "fable")  # answered by a pinned ideator subagent, not run here
 SOURCES = SUBAGENT_SOURCES + ("codex", "neon") + tuple(OPENROUTER_MODELS)  # everything the script can run
-# AIDEV-NOTE: Dec 5 2026 policy — the roll is a d8: 1/8 Opus 5.5 high, 3/8 Fable 5.2 high,
-# 2/8 GPT-6.3 Astra xhigh, 1/8 Gemini 4 Neon xhigh, 1/8 Grok 4.7 max. Fable got the largest
-# share: measured Oct 16-Nov 9 it set a new board best on 12.3% of scored ideas vs Opus 11.3%,
-# Astra 8.4%, Grok 7.2%. Neon took Argon's slot when agy 1.5.25 dropped Argon. Carbon is
-# wired, not rolled.
+# The `idea-LLM` value for each source. AIDEV-NOTE: names the exact release, so results can be
+# compared per release. Change it together with the model: the constants above, or the
+# `model:` line in agents/ideator*.md (pinned IDs, not aliases). test_idea_version_tags.py checks.
+IDEA_TAGS = {
+    "opus": "opus-5.6",
+    "fable": "fable-5.2",
+    "codex": "astra-6.3",
+    "neon": "neon-4",
+    "grok": "grok-4.7",
+    "carbon": "carbon-4",
+}
+# AIDEV-NOTE: Dec 21 2026 policy — the roll is a d8: 2/8 Opus 5.6 high, 2/8 Fable 5.2 high,
+# 2/8 GPT-6.3 Astra xhigh, 1/8 Gemini 4 Neon xhigh, 1/8 Grok 4.7 max. Reasons and the board
+# numbers are in docs/TRUTH.md. Carbon is wired, not rolled.
 ENABLED_SOURCES = ("opus", "fable", "codex", "neon", "grok")
 STRATEGIES = ("novel_exploration", "hill_climbing", "structural_mutation", "crossover_hybrid")
 DEFAULT_TIMEOUT = 1800  # 30 min — reasoning models at xhigh routinely take 10+ min
@@ -390,7 +399,7 @@ def main():
     prompt_file = out.with_suffix(out.suffix + ".prompt.txt")
     prompt_file.write_text(build_prompt(ctx, args.strategy, ids, args.frame, intents, args.extra))
 
-    result = {"source": args.source, "strategy": args.strategy, "ids": ids,
+    result = {"source": args.source, "idea_llm": IDEA_TAGS[args.source], "strategy": args.strategy, "ids": ids,
               "frame": args.frame, "prompt_file": str(prompt_file),
               "prompt_chars": prompt_file.stat().st_size}
 

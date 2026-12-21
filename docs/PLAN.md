@@ -1,6 +1,8 @@
 # Plan
 
 No open items. Completed and accepted work is in git history (`git log docs/PLAN.md`).
+- [x] even out the ideation roll for Opus 5.6 (d8: 2/8 Opus 5.6, 2/8 Fable 5.2, 2/8 Astra, 1/8 Neon, 1/8 Grok) and tag ideas with the model release
+  - Pinned model IDs in `plugin/agents/ideator*.md`, `IDEA_TAGS` in `ideate_branch.py`, `append-ideas` rejects untagged ideas. Plugin 0.3.14. See TRUTH.
 - [x] add Gemini 4 Neon (xhigh, via `agy`) to the ideation roll in Argon's 1/8 slot (agy dropped Argon)
   - `neon` source in `ideate_branch.py`, evolve-ideate roll and re-roll text, evolve skill, both READMEs, both manifests. Plugin 0.3.12. See TRUTH.
 - [x] reweight ideation toward Fable 5.2: d8 roll, 1/8 Opus 5.5, 3/8 Fable 5.2, 2/8 Astra, 1/8 Argon, 1/8 Grok

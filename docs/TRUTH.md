@@ -582,3 +582,23 @@ when this constant changes; Codex's own default model is not used. The ID came f
 Codex CLI 0.177.1's model list (`~/.codex/models_cache.json`), and a one-word
 `codex exec -m gpt-6.3-astra` call at xhigh answered. Ideas stay tagged
 `idea-LLM=codex`. The legacy CLI does not use Astra. Plugin 0.3.13.
+
+## Opus 5.6 and Fable 5.2 share the ideation roll evenly; tags name the release (2026-12-21)
+
+The roll is a d8: 2/8 Opus 5.6 high, 2/8 Fable 5.2 high, 2/8 GPT-6.3 Astra xhigh, 1/8
+Gemini 4 Neon xhigh, 1/8 Grok 4.7 max. This replaces the 1/8 Opus, 3/8 Fable split of
+2026-11-10. Compared within the same generation on the trading-strategies boards, a scored
+Opus idea beat a Fable idea 54% of the time (95% range 50-59%, 169 generations) and an
+Astra idea 57% (54-60%, 310 generations); Fable against Astra was even (49%, 44-55%, 118
+generations). Those ideas came from earlier releases, and the scores are walk-forward, so
+they say nothing direct about Opus 5.6. Weak evidence the other way: in the 15 generations
+with an Argon idea, Fable set a new best on 28% of 65 ideas and Opus on 19% of 54.
+
+`idea-LLM` now records the release: `opus-5.6`, `fable-5.2`, `astra-6.3`, `neon-4`,
+`grok-4.7`, `carbon-4` (`IDEA_TAGS` in `plugin/scripts/ideate_branch.py`). Rows written
+before this keep `opus`, `fable`, `codex`, `neon` and `grok`. So that a tag stays true, the
+ideator agents pin exact model IDs (`claude-opus-5-6`, `claude-fable-5-2`) instead of the
+`opus` and `fable` aliases: a new release reaches ideation only when the agent file and its
+tag change. The coder agent still uses the `opus` alias. `append-ideas` rejects an idea with
+no tag; it used to label it `opus`. Pinned by `plugin/tests/test_idea_version_tags.py`.
+Plugin 0.3.14.
