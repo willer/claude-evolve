@@ -235,6 +235,11 @@ def build_prompt(ctx, strategy, ids, frame, intents, extra):
 
 def parse_ideas(text, ids):
     """Pull the JSON array out of CLI output (codex transcript noise, fences)."""
+    # AIDEV-NOTE: a closing `[]` is a real answer ("nothing clears the bar"), not a
+    # failed branch. Only the LAST thing in the output counts: a `[]` earlier in a
+    # transcript is noise.
+    if re.search(r"(?:^|\n)\s*\[\s*\]\s*(?:```\s*)?$", text):
+        return []
     m = re.search(r"\[\s*\{.*\}\s*\]", text, re.DOTALL)
     if not m:
         raise ValueError("no JSON array found in output")
