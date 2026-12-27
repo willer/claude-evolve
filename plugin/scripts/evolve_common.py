@@ -102,6 +102,7 @@ class Workspace:
     num_elites: int
     total_ideas: int
     strategies: dict
+    clean_start_stretch: float
     novel_intents: dict
     intents_path: Path
     max_workers: int
@@ -182,6 +183,12 @@ def load_workspace(working_dir: str = None, config_path: str = None) -> Workspac
             novel_intents[name] = count
             remaining -= count
 
+    # AIDEV-NOTE: clean-start ideas (2026-12-27) take the LAST hill-climbing slots, so the total and
+    # every other strategy's ID range stay as they were. Off unless the board's config asks for it, so a
+    # board that is already running does not change what it does with its slots.
+    hill = int(ideation.get("hill_climbing", 5))
+    clean = max(0, min(int(ideation.get("clean_start", 0)), hill))
+
     intents_rel = data.get("intents_file", ideation.get("intents_file", "")) or ""
 
     return Workspace(
@@ -202,9 +209,11 @@ def load_workspace(working_dir: str = None, config_path: str = None) -> Workspac
         total_ideas=int(ideation.get("total_ideas", 15)),
         novel_intents=novel_intents,
         intents_path=resolve(intents_rel) if intents_rel else resolve(data.get("brief_file", "BRIEF.md")),
+        clean_start_stretch=float(ideation.get("clean_start_stretch", 0.05)),
         strategies={
             "novel_exploration": int(ideation.get("novel_exploration", 3)),
-            "hill_climbing": int(ideation.get("hill_climbing", 5)),
+            "hill_climbing": hill - clean,
+            "clean_start": clean,
             "structural_mutation": int(ideation.get("structural_mutation", 3)),
             "crossover_hybrid": int(ideation.get("crossover_hybrid", 4)),
         },

@@ -64,7 +64,7 @@ score, edits the evaluator, or touches `algorithm.py`. Workers only write
 | Skill | What it does |
 |-------|--------------|
 | `/evolve` | The whole loop: code pending candidates, score them, ideate the next generation when the queue drains, repeat. Runs a self-respawning pool of background worker subagents so your conversation stays a status feed. |
-| `/evolve-ideate` | One generation of ideas. Six parallel branches (three framed novel-exploration, hill-climb, structural mutation, crossover), appended as `pending` rows. One at a time per workspace. |
+| `/evolve-ideate` | One generation of ideas. Seven parallel branches (three framed novel-exploration, hill-climb, clean start, structural mutation, crossover), appended as `pending` rows. One at a time per workspace. |
 | `/evolve-code <id>` | Write one candidate: resolve its parent, copy to `evolution_<id>.py`, implement the description. |
 | `/evolve-score <id>` | Run one candidate through `evaluator.py` in the sandbox and write the score back. |
 
@@ -136,6 +136,7 @@ ideation_strategies:
   hill_climbing: 5
   structural_mutation: 3
   crossover_hybrid: 4
+  clean_start: 2                # default 0 (off); taken from hill_climbing; sees only the leader's code, the BRIEF and a target
   num_elites: 3
 
 auto_ideate: true               # ideate again when the queue drains

@@ -602,3 +602,40 @@ ideator agents pin exact model IDs (`claude-opus-5-6`, `claude-fable-5-2`) inste
 tag change. The coder agent still uses the `opus` alias. `append-ideas` rejects an idea with
 no tag; it used to label it `opus`. Since plugin 0.3.15 it also rejects a blank or
 non-text tag. Pinned by `plugin/tests/test_idea_version_tags.py`. Plugin 0.3.14.
+
+## Ideators see as much of the board as fits; clean-start ideas see none of it (2026-12-27)
+
+**What was wrong.** Every source got the last 260,000 characters of existing descriptions,
+each cut at 500, and the last 40,000 of `BRIEF-notes.md`. On the 81 live boards, 56 were over
+the description cap and a typical one of those lost 79% of its ideas. Opus and Fable saw less
+still: their prompt file (about 410,000 characters) is over the Read tool's 256 KB limit, so
+the first Read failed and they sampled it with `sed` and `grep`. Of 30 ideators sampled, none
+read all of it; 20 measured saw a median of 36-44%, and 2 of the 20 saw the top performers in full.
+
+**Reading.** A subagent's long prompt is now written in parts of `READ_PART` characters, each
+one whole Read. The script prints the `agent_prompt` that names them, and `<out>.prompt.txt` holds
+the same list, so a session running an older skill reaches every part without a restart. The history comes
+last in the prompt, after the BRIEF, leaders, notes and findings.
+
+**History budgets.** `DESC_BUDGET` and `NOTES_BUDGET` in `plugin/scripts/ideate_branch.py` are
+per source: 1,000,000 / 150,000 characters for Opus and Fable, 600,000 / 80,000 for Neon, and
+the old 260,000 / 40,000 for Astra and Grok. This text is about 2.3 characters per token. Astra
+has 272K tokens in Codex by default; `model_context_window` can raise it to 872K, at double the
+input price past 272K. A board over its budget has every description shortened to one common
+length first, down to `DESC_MIN_CLIP`; only then do the oldest drop. The biggest board (17,071
+ideas) still drops most: Opus and Fable get 37% of them, Astra and Grok 9%.
+
+**Clean start.** `clean_start` ideas per generation (default 0, so a board opts in;
+taken from `hill_climbing`, so the total is unchanged) see only the leader's code, the BRIEF and a target
+score, the leader's plus `clean_start_stretch` (5%). The script refuses extra context for
+them, and an external source runs in an empty directory. They are tagged `<source>+clean` in
+`idea-LLM`. The reason: in Paradigm's "Swarm Scaling Laws" (Dec 2026) a fresh agent given only
+the best code found structural breakthroughs in 27.8% of tries, and one that also inherited the
+old workspace in none. That was one optimization puzzle and leftover scripts, not idea lists,
+so whether it holds here is what the tag is for. On 44 of 56 boards the whole top 10 descends
+from one root, which is why it is worth testing.
+
+Compare the two paths within a generation: the share of ideas that beat the board's best by at
+least 1%. That rate was about 7% on trading boards before generation 41, so seeing it double
+takes about 300 scored ideas a side. Pinned by `plugin/tests/test_history_budget.py` and
+`test_clean_start.py`. Plugin 0.3.16.

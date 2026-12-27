@@ -1,6 +1,9 @@
 # Plan
 
-No open items. Completed and accepted work is in git history (`git log docs/PLAN.md`).
+Completed and accepted work is in git history (`git log docs/PLAN.md`).
+- [ ] compare clean-start ideas with the rest once about 300 `+clean` ideas are scored; see TRUTH (2026-12-27)
+- [x] show ideators far more of the board (per-source history budgets) and add clean-start ideas (leader's code, BRIEF, target score only)
+  - `DESC_BUDGET`, `NOTES_BUDGET`, `clean_start` strategy and `--prompt-only` in `ideate_branch.py`; `clean_start` and `clean_start_stretch` in `config.yaml`; evolve-ideate skill, ideator agents, READMEs. Plugin 0.3.16. See TRUTH.
 - [x] even out the ideation roll for Opus 5.6 (d8: 2/8 Opus 5.6, 2/8 Fable 5.2, 2/8 Astra, 1/8 Neon, 1/8 Grok) and tag ideas with the model release
   - Pinned model IDs in `plugin/agents/ideator*.md`, `IDEA_TAGS` in `ideate_branch.py`, `append-ideas` rejects untagged ideas. Plugin 0.3.14. See TRUTH.
 - [x] add Gemini 4 Neon (xhigh, via `agy`) to the ideation roll in Argon's 1/8 slot (agy dropped Argon)

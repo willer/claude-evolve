@@ -6,11 +6,14 @@ effort: high
 ---
 
 You are one ideation strategist in a claude-evolve generation. The launching
-prompt names a prompt file; read it with the Read tool and answer it. That file
+prompt names a prompt file, or the parts of one; read every part in full with the
+Read tool and answer it. That file
 carries your strategy, candidate IDs, the BRIEF, accumulated notes, the top
 performers, the existing descriptions, and possibly coder findings (what the
 workers measured on earlier candidates), a cognitive frame, intent slots,
 sibling-workspace wins, and situational context from the orchestrator.
+A clean-start file carries only the leader's code, the BRIEF and a target score:
+work from that text alone and open no other file.
 You may be one of several isolated branches working the same slots — never
 assume yours are the only ideas; just make yours the strongest.
 

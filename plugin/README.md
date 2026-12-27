@@ -25,7 +25,7 @@ plugin runs the loop.
 | Skill | Tier | Does |
 |-------|------|------|
 | `evolve` | orchestrator | Runs the whole loop as a self-respawning pool of background worker subagents. The main conversation stays a clean dashboard. Equivalent to `claude-evolve run`. |
-| `evolve-ideate` | Opus + Fable (high) + external models | One generation of ideation. Six parallel branches (3 framed novel / hill-climb / structural / crossover); each rolls its source on a d8 — 2/8 Opus and 2/8 Fable via one pinned `ideator`/`ideator-fable` subagent, 2/8 codex GPT-6.3 Astra, 1/8 Gemini 4 Neon (`agy`), 1/8 Grok 4.7, the external three run directly by `scripts/ideate_branch.py` with no subagent. Appends new `pending` rows. Run one at a time per workspace. |
+| `evolve-ideate` | Opus + Fable (high) + external models | One generation of ideation. Seven parallel branches (3 framed novel / hill-climb / clean start / structural / crossover); each rolls its source on a d8 — 2/8 Opus and 2/8 Fable via one pinned `ideator`/`ideator-fable` subagent, 2/8 codex GPT-6.3 Astra, 1/8 Gemini 4 Neon (`agy`), 1/8 Grok 4.7, the external three run directly by `scripts/ideate_branch.py` with no subagent. Appends new `pending` rows. Run one at a time per workspace. |
 | `evolve-code` | Opus (medium) | Write the code for one candidate: resolve parent, copy to `evolution_<id>.py`, implement its description. |
 | `evolve-score` | Haiku | Score one candidate: syntax-check, optional `validator.py`, sandboxed `evaluator.py`, write the number to the CSV. Deterministic — the subagent only exists to keep evaluator noise out of the main thread. |
 
@@ -61,6 +61,13 @@ no flag they auto-detect `evolution/config.yaml` or `./config.yaml`. The
   newest 100 findings go into every ideation prompt. This is the only channel
   between agents besides `evolution.csv`: ideation branches stay isolated from each
   other.
+- **Two views of the board.** Most branches see the whole history: every past idea,
+  the notes and the findings, up to a limit per model (`DESC_BUDGET` and `NOTES_BUDGET` in
+  `scripts/ideate_branch.py`). When a board is over the limit, every idea is shortened before
+  the oldest are dropped. The clean-start branch sees only the leader's code, the BRIEF and a
+  target score, and its ideas are tagged `+clean` in `idea-LLM`, for example `opus-5.6+clean`.
+  `clean_start` under `ideation_strategies` sets how many per generation, taken from
+  `hill_climbing`. The default is 0 (off); the config template for new workspaces sets 2.
 - **`scripts/`** are thin JSON-emitting CLIs the skills call:
   `evolve_csv.py` (all CSV reads/writes + ideation context), `ideate_branch.py`
   (assembles one ideation branch's prompt from the context; runs the external

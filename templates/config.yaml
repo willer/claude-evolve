@@ -32,6 +32,12 @@ ideation_strategies:
   structural_mutation: 3    # Algorithmic changes to top performers
   crossover_hybrid: 4       # Combine successful approaches
 
+  # Clean-start ideas per generation (plugin only). They see just the leader's code, the
+  # BRIEF and a target score, never the old ideas. Taken out of hill_climbing's count, so
+  # the total does not change. Without this line there are none.
+  clean_start: 2
+  clean_start_stretch: 0.05 # target = leader's score plus this share of its size
+
   # Intent quotas for the novel_exploration slots (optional). Each
   # novel_intent_<name> reserves that many novel slots for ideas satisfying the
   # workspace-defined intent <name>; leftover novel slots are unconstrained.
