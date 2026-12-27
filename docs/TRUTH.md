@@ -618,12 +618,15 @@ the same list, so a session running an older skill reaches every part without a 
 last in the prompt, after the BRIEF, leaders, notes and findings.
 
 **History budgets.** `DESC_BUDGET` and `NOTES_BUDGET` in `plugin/scripts/ideate_branch.py` are
-per source: 1,000,000 / 150,000 characters for Opus and Fable, 600,000 / 80,000 for Neon, and
-the old 260,000 / 40,000 for Astra and Grok. This text is about 2.3 characters per token. Astra
+per source: 1,000,000 / 150,000 characters for Opus, 280,000 / 40,000 for Fable, 600,000 / 80,000
+for Neon, and the old 260,000 / 40,000 for Astra and Grok. Fable first had Opus's budget (0.3.16).
+On GLD generation 145 both Fable ideators read all of it, but Claude Code compacted them at about
+350K tokens, twice, so they wrote ideas from a 20K-character summary: 1 idea of 8 slots, at $16 and
+$19 a branch. Opus peaked at 666K with nothing compacted, at about $5 a branch. Fixed in 0.3.17. This text is about 2.3 characters per token. Astra
 has 272K tokens in Codex by default; `model_context_window` can raise it to 872K, at double the
 input price past 272K. A board over its budget has every description shortened to one common
 length first, down to `DESC_MIN_CLIP`; only then do the oldest drop. The biggest board (17,071
-ideas) still drops most: Opus and Fable get 37% of them, Astra and Grok 9%.
+ideas) still drops most: Opus gets 37% of them, Fable about 10%, Astra and Grok 9%.
 
 **Clean start.** `clean_start` ideas per generation (default 0, so a board opts in;
 taken from `hill_climbing`, so the total is unchanged) see only the leader's code, the BRIEF and a target

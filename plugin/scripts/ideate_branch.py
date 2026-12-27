@@ -94,14 +94,17 @@ DEFAULT_TIMEOUT = 1800  # 30 min — reasoning models at xhigh routinely take 10
 # descriptions together, NOTES = the tail of BRIEF-notes.md. This text runs at about 2.3 chars
 # per token, not 4, and the rest of the prompt (BRIEF, top performers, findings) adds 100-150K
 # chars. They follow the window each source has on ITS route here, not the model's headline:
-#   opus, fable  subagents; peaks of 529K tokens seen on real runs, about 600K with these budgets
+#   opus         subagent; 647-666K tokens at its peak with this budget, nothing compacted
+#   fable        subagent; Claude Code compacted it at about 350K tokens, twice, while it was still
+#                reading Opus's budget (GLD gen145), so its history became a 20K-char summary and one
+#                branch cost $19. This budget peaks near 280K and leaves room to think
 #   neon         512K in Antigravity
 #   codex        272K by default in Codex. Raising model_context_window goes to 872K, but input
 #                past 272K costs double, so Astra keeps the old budget until the operator says so
 #   grok, carbon `claude -p` with a model name it does not know; not tested past about 480K chars
-DESC_BUDGET = {"opus": 1_000_000, "fable": 1_000_000, "neon": 600_000,
+DESC_BUDGET = {"opus": 1_000_000, "fable": 280_000, "neon": 600_000,
                "codex": 260_000, "grok": 260_000, "carbon": 260_000}
-NOTES_BUDGET = {"opus": 150_000, "fable": 150_000, "neon": 80_000,
+NOTES_BUDGET = {"opus": 150_000, "fable": 40_000, "neon": 80_000,
                 "codex": 40_000, "grok": 40_000, "carbon": 40_000}
 # A subagent takes its prompt through the Read tool, which returns about 25K tokens a call and
 # refuses a file over 256KB outright. So its prompt is also written in parts of this size, each
