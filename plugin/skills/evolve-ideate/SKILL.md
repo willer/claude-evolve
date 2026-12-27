@@ -37,6 +37,14 @@ if mkdir "$LK" 2>/dev/null; then echo "LOCK_ACQUIRED"; else echo "LOCK_HELD"; fi
 
 If `LOCK_HELD`: tell the user ideation is already running for this workspace and stop. Otherwise continue. **Always `rm -rf "$LK"` before you finish**, including on error.
 
+**Summaries.** Then write the missing one-line summaries of long descriptions (Haiku, under a cent for a normal generation). A board's first time writes them for its whole history, about 5 minutes and 40 cents for 1,700 ideas, so give this command a 10-minute timeout:
+
+```bash
+python3 "$PLUGIN_ROOT/scripts/summarize_ideas.py" --working-dir "$WS" --max 2500
+```
+
+It is optional: if it fails or some stay missing, go on. Those ideas show the start of their description instead. Put its `errors` in the report. Skip this command when the config has `idea_summaries: false`.
+
 ## Step 2 — Allocate IDs, split by strategy, roll sources and frames
 
 If the user gave a `count`, use it; otherwise use `total_ideas`. Reserve the IDs:
@@ -83,6 +91,8 @@ python3 "$PLUGIN_ROOT/scripts/ideate_branch.py" --working-dir "$WS" --context-fi
 - **Opus and Fable branches:** run the script in the FOREGROUND (it only writes the prompt and exits instantly), then launch one `Agent` per branch with `subagent_type: "claude-evolve:ideator"` for `opus` or `"claude-evolve:ideator-fable"` for `fable` (no `model` override — each agent pins its own). The Agent's prompt is the `agent_prompt` string the script printed (also in `<out>`), copied exactly, and nothing else. It names the prompt's part files: a long prompt is split because one Read cannot return it whole.
 
 `novel_exploration` runs as **three branches** (novel_A/B/C). All three get the same full slate of novel IDs, the same intents, and the same `--extra`, but each gets its own frame and source, and none sees the others' output. That isolation is the point: branches that see each other collapse into one wider thought. You pool their ~3× ideas in Step 4. The other strategies run one branch each.
+
+Every branch except clean start sees each existing idea as one line, `ID < parent | score stats | what it changed`, and can open the full text at `$RUN/ideas/<ID>.txt`. The script writes that folder; you can read it too when you check for duplicates in Step 4.
 
 Launch everything in parallel: the background script calls and the `Agent` calls all go in one message.
 

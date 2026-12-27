@@ -38,6 +38,14 @@ ideation_strategies:
   clean_start: 2
   clean_start_stretch: 0.05 # target = leader's score plus this share of its size
 
+  # The history ideators read (plugin only): one line per existing idea,
+  # `ID < parent | score stats | what it changed`,
+  # with the full text a file away. `summarize_ideas.py` writes the summaries with Haiku.
+  idea_summaries: true      # false = the descriptions themselves, cut to fit
+  idea_scores: true         # false = leave each idea's score or status, and its stats, off its line
+  # Stat columns to show after the score. Never list one that holds a held-out period's result.
+  # idea_stats: [yearly_return, return_2025, sharpe, max_drawdown]
+
   # Intent quotas for the novel_exploration slots (optional). Each
   # novel_intent_<name> reserves that many novel slots for ideas satisfying the
   # workspace-defined intent <name>; leftover novel slots are unconstrained.

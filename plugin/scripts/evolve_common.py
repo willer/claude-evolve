@@ -83,6 +83,12 @@ except ImportError:
         return prefix.count('"') % 2 == 1 or prefix.count("'") % 2 == 1
 
 
+# The stats ideators see beside an earlier idea's score, when the board has the column: the ones
+# Greenhouse shows, less return_2026. That year is the trading boards' pass/fail holdout, and an
+# ideator that sees it can tune to it. A board sets its own list with `idea_stats`.
+IDEA_STATS = ["yearly_return", "return_2025", "sharpe", "max_drawdown"]
+
+
 @dataclass
 class Workspace:
     """Resolved paths + settings for one evolution workspace."""
@@ -103,6 +109,9 @@ class Workspace:
     total_ideas: int
     strategies: dict
     clean_start_stretch: float
+    idea_summaries: bool
+    idea_scores: bool
+    idea_stats: list
     novel_intents: dict
     intents_path: Path
     max_workers: int
@@ -210,6 +219,9 @@ def load_workspace(working_dir: str = None, config_path: str = None) -> Workspac
         novel_intents=novel_intents,
         intents_path=resolve(intents_rel) if intents_rel else resolve(data.get("brief_file", "BRIEF.md")),
         clean_start_stretch=float(ideation.get("clean_start_stretch", 0.05)),
+        idea_summaries=bool(ideation.get("idea_summaries", True)),
+        idea_scores=bool(ideation.get("idea_scores", True)),
+        idea_stats=list(ideation.get("idea_stats", IDEA_STATS) or []),
         strategies={
             "novel_exploration": int(ideation.get("novel_exploration", 3)),
             "hill_climbing": hill - clean,

@@ -718,6 +718,21 @@ class EvolutionCSV:
 
         return descriptions
 
+    def get_all_ideas(self) -> List[Dict[str, str]]:
+        """Every candidate that has a description, in file order (oldest first), with every column."""
+        rows = self._read_csv()
+        start_idx = 1 if rows and rows[0] and rows[0][0].lower() == 'id' else 0
+        fields = ['id', 'basedOnId', 'description', 'performance', 'status'] + (rows[0][5:] if start_idx else [])
+        ideas = []
+        for row in rows[start_idx:]:
+            if self.is_valid_candidate_row(row):
+                idea = {name: row[i].strip() if len(row) > i else '' for i, name in enumerate(fields)}
+                idea['id'] = idea['id'].strip('"')
+                idea['status'] = idea['status'].lower()
+                if idea['description']:
+                    ideas.append(idea)
+        return ideas
+
     def get_highest_generation(self) -> int:
         """
         Get the highest generation number in the CSV.

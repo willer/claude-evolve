@@ -618,15 +618,30 @@ the same list, so a session running an older skill reaches every part without a 
 last in the prompt, after the BRIEF, leaders, notes and findings.
 
 **History budgets.** `DESC_BUDGET` and `NOTES_BUDGET` in `plugin/scripts/ideate_branch.py` are
-per source: 1,000,000 / 150,000 characters for Opus, 280,000 / 40,000 for Fable, 600,000 / 80,000
+per source: 800,000 / 150,000 characters for Opus (1,000,000 before 0.3.18: it peaked at 666K tokens,
+1K short of compacting in a 700K window), 280,000 / 40,000 for Fable, 600,000 / 80,000
 for Neon, and the old 260,000 / 40,000 for Astra and Grok. Fable first had Opus's budget (0.3.16).
-On GLD generation 145 both Fable ideators read all of it, but Claude Code compacted them at about
-350K tokens, twice, so they wrote ideas from a 20K-character summary: 1 idea of 8 slots, at $16 and
-$19 a branch. Opus peaked at 666K with nothing compacted, at about $5 a branch. Fixed in 0.3.17. This text is about 2.3 characters per token. Astra
+On GLD generation 145 both Fable ideators read all of it, but Claude Code compacted them twice on
+the way, so they wrote ideas from a short summary: 1 idea of 8 slots, at $16 and $19 a branch. The
+auto-compact window is a setting per model (`modelSettings` in the user's Claude settings): Opus had
+700K, Fable `auto`, which since Claude Code 2.1.334 means 400K and compacts at about 367K. An agent
+file can only lower it. Fixed in 0.3.17. This text is about 2.3 characters per token. Astra
 has 272K tokens in Codex by default; `model_context_window` can raise it to 872K, at double the
 input price past 272K. A board over its budget has every description shortened to one common
 length first, down to `DESC_MIN_CLIP`; only then do the oldest drop. The biggest board (17,071
-ideas) still drops most: Opus gets 37% of them, Fable about 10%, Astra and Grok 9%.
+ideas) still drops most.
+
+**One line per idea.** Recent descriptions run to thousands of characters, so fitting a board meant
+cutting every one mid-sentence. `summarize_ideas.py` now has Haiku write one line (about 120
+characters) for each description over 200, once, into `idea-summaries.jsonl` beside the CSV. Haiku sees
+the parent's description too and writes what changed, not what the whole algorithm does. The key is
+a hash of the text, so an edited description gets a new one. The prompt lists
+`ID < parent | score stats | summary`. The stats are `idea_stats`: by default the ones Greenhouse shows,
+less `return_2026`, the trading boards' pass/fail holdout. A refused idea shows no stats. A summary
+loses any clause that names 2026 or a holdout, whatever Haiku wrote. Each idea's full text is at `<run>/ideas/<ID>.txt`; the CLIs that are confined to a folder get it
+with `--add-dir`. A long idea with no summary shows its first 500 characters, so a failed Haiku call
+costs detail, never a generation. `idea_summaries: false` and `idea_scores: false` turn the parts off.
+Pinned by `plugin/tests/test_idea_history.py`. Plugin 0.3.18.
 
 **Clean start.** `clean_start` ideas per generation (default 0, so a board opts in;
 taken from `hill_climbing`, so the total is unchanged) see only the leader's code, the BRIEF and a target
