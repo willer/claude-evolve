@@ -14,6 +14,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from holdout import Holdout
+
 # Make the engine importable as `lib.*` (it lives in this plugin, self-contained).
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN_ROOT))
@@ -87,6 +89,8 @@ except ImportError:
 # Greenhouse shows, less return_2026. That year is the trading boards' pass/fail holdout, and an
 # ideator that sees it can tune to it. A board sets its own list with `idea_stats`.
 IDEA_STATS = ["yearly_return", "return_2025", "sharpe", "max_drawdown"]
+# The held-out period whose results ideators never see. A board sets its own with `holdout`.
+HOLDOUT = "2026"
 
 
 @dataclass
@@ -112,6 +116,7 @@ class Workspace:
     idea_summaries: bool
     idea_scores: bool
     idea_stats: list
+    holdout: Holdout
     novel_intents: dict
     intents_path: Path
     max_workers: int
@@ -222,6 +227,7 @@ def load_workspace(working_dir: str = None, config_path: str = None) -> Workspac
         idea_summaries=bool(ideation.get("idea_summaries", True)),
         idea_scores=bool(ideation.get("idea_scores", True)),
         idea_stats=list(ideation.get("idea_stats", IDEA_STATS) or []),
+        holdout=Holdout(data.get("holdout", HOLDOUT)),
         strategies={
             "novel_exploration": int(ideation.get("novel_exploration", 3)),
             "hill_climbing": hill - clean,

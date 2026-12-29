@@ -619,8 +619,8 @@ last in the prompt, after the BRIEF, leaders, notes and findings.
 
 **History budgets.** `DESC_BUDGET` and `NOTES_BUDGET` in `plugin/scripts/ideate_branch.py` are
 per source: 800,000 / 150,000 characters for Opus (1,000,000 before 0.3.18: it peaked at 666K tokens,
-1K short of compacting in a 700K window), 280,000 / 40,000 for Fable, 600,000 / 80,000
-for Neon, and the old 260,000 / 40,000 for Astra and Grok. Fable first had Opus's budget (0.3.16).
+1K short of compacting in a 700K window), 340,000 / 40,000 for Fable, 600,000 / 80,000
+for Neon, and 340,000 / 40,000 for Astra and Grok. Fable first had Opus's budget (0.3.16).
 On GLD generation 145 both Fable ideators read all of it, but Claude Code compacted them twice on
 the way, so they wrote ideas from a short summary: 1 idea of 8 slots, at $16 and $19 a branch. The
 auto-compact window is a setting per model (`modelSettings` in the user's Claude settings): Opus had
@@ -637,11 +637,30 @@ characters) for each description over 200, once, into `idea-summaries.jsonl` bes
 the parent's description too and writes what changed, not what the whole algorithm does. The key is
 a hash of the text, so an edited description gets a new one. The prompt lists
 `ID < parent | score stats | summary`. The stats are `idea_stats`: by default the ones Greenhouse shows,
-less `return_2026`, the trading boards' pass/fail holdout. A refused idea shows no stats. A summary
-loses any clause that names 2026 or a holdout, whatever Haiku wrote. Each idea's full text is at `<run>/ideas/<ID>.txt`; the CLIs that are confined to a folder get it
-with `--add-dir`. A long idea with no summary shows its first 500 characters, so a failed Haiku call
+less `return_2026`, the trading boards' pass/fail holdout. Each idea's full text is in the folder
+that ideators read (next paragraph). A long idea with no summary shows its first 500 characters, so a failed Haiku call
 costs detail, never a generation. `idea_summaries: false` and `idea_scores: false` turn the parts off.
 Pinned by `plugin/tests/test_idea_history.py`. Plugin 0.3.18.
+
+**No held-out results for ideators.** 2026 is the trading boards' pass/fail holdout, and until Dec 27 2026
+ideators saw it: in old descriptions, the notes, findings, and by opening `evolution.csv` (102 of 401 Claude
+runs that week read `return_2026`). Now `evolve_csv.py context` filters everything it hands over
+(`scripts/holdout.py`), Haiku reads the recent notes once for what the rules miss
+(`scripts/notes_filter.py`), and `scripts/reading_room.py` keeps a cleaned copy of each board under
+`/tmp/evolve-read`: code with its comments filtered, the CSV without `return_2026` or refusal reasons, notes,
+BRIEF, findings and idea texts, and no price or equity files. Every source is pointed at that copy, and Codex,
+Neon and Grok start in it. This is a filter, not a lock: Opus, Fable and Codex still run code, so they can check an
+idea, and they can still open the board itself or its 2026 prices. The prompt tells them not to. The operator chose
+this over a full lock (Dec 28 2026), which took their shell away. The project's CLAUDE.md still reaches Opus and Fable too.
+The parts of a prompt stay beside `--out`. A board that launches its own models gives them only that folder, so
+there the copy is `room/` beside `--out` too.
+A board whose CSV has no column for the period keeps its refusal reasons, because none is about the holdout. A holdout veto,
+a refusal and a crash all read `no score`, since naming the veto gives the result away one bit at a time.
+The board's own files are not touched, and the evaluator and promotion still use 2026. Config
+`holdout` names another period, and `holdout: ""` turns the filter off. A real-board test left about 1 leaked phrase in 5 of
+the ones known before it, in the oldest notes and a few descriptions. What it cannot remove: parents are
+chosen among candidates that passed 2026, so the search still leans that way a little. Opus and Fable
+still get the repo's recent commit messages, so keep results out of those. Pinned by `plugin/tests/test_holdout.py`. Plugin 0.3.19.
 
 **Clean start.** `clean_start` ideas per generation (default 0, so a board opts in;
 taken from `hill_climbing`, so the total is unchanged) see only the leader's code, the BRIEF and a target

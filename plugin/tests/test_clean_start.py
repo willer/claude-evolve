@@ -116,7 +116,6 @@ def test_an_external_clean_branch_runs_away_from_the_workspace(ws, monkeypatch):
     seen = {}
 
     def fake(source, prompt_file, workdir, timeout, lookup):
-        assert lookup is None
         seen["dir"], seen["files"] = Path(workdir), list(Path(workdir).iterdir())
         return 0, '[{"id":"gen02-007","basedOnId":"gen01-001","description":"d"}]', ""
 

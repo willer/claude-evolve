@@ -50,7 +50,9 @@ from pathlib import Path
 
 from evolve_common import add_workspace_args, load_workspace, FINDING_KINDS
 from idea_history import history_lines, load_ideas, load_summaries, stats_present, write_lookup
+from notes_filter import NOTES_FILE
 from prepare import BASELINE_IDS, resolve_parent
+from reading_room import build
 
 # AIDEV-NOTE: model routing for the ideation dice roll lives HERE, not in the
 # skill prose. Change a model in one place.
@@ -58,7 +60,7 @@ CODEX_MODEL = "gpt-6.3-astra"
 CODEX_EFFORT = "xhigh"
 NEON_MODEL = "gemini-4-neon-xhigh"  # agy bakes effort into the model ID; xhigh is Neon's top tier
 NEON_PREFACE = ("Tools: shell commands (run_command) are DENIED in this session. To inspect files use "
-                 "only view_file, list_dir, grep_search and find_by_name. If any tool is denied, carry "
+                 "only view_file, with exact file names; there is no listing or search. If any tool is denied, carry "
                  "on without it — you must still end with the JSON array.\n\n")
 OPENROUTER_MODELS = {
     "grok": "x-ai/grok-4.7",
@@ -290,6 +292,14 @@ def _history_block(history, source):
             "Existing descriptions:\n" + _clip_descriptions(history["lines"], DESC_BUDGET[source], HISTORY_MIN_CLIP))
 
 
+def _room_block(room, period):
+    held = (f" Results for {period} are held out to judge the winners and are left out of that copy on purpose. Read the "
+            f"copy, not the board's own folder, and do not look those results up, work them out or design for them. "
+            f"If you check something in code, leave all {period} data out of it." if period else "")
+    return (f"A copy of the board's files is in {room}: evolution.csv, the code of every candidate (evolution_<ID>.py), the "
+            "BRIEF, notes, findings, the parent folder's files in shared/ (so ../X is shared/X), and each idea's full text in ideas/<ID>.txt." + held)
+
+
 def build_prompt(ctx, strategy, ids, frame, intents, extra, source="opus"):
     parts = []
     parts.append("You are one ideation strategist in a claude-evolve generation — an evolutionary "
@@ -310,6 +320,8 @@ def build_prompt(ctx, strategy, ids, frame, intents, extra, source="opus"):
     if extra:
         parts.append("Additional instructions from the orchestrator:\n" + extra)
     parts.append(NO_REPLAY_TUNING)
+    if ctx.get("room"):
+        parts.append(_room_block(ctx["room"], ctx.get("holdout")))
     parts.append("Top performers (id (parent): score — description):\n" + _top_block(ctx.get("top_performers") or []))
     cb = _cross_block(ctx.get("cross_evolution_wins") or [])
     if cb:
@@ -363,8 +375,9 @@ def parse_ideas(text, ids):
 
 
 def run_external(source, prompt_file, workdir, timeout, lookup=None):
-    # `lookup` is the folder of full idea texts. Codex's read-only sandbox reads it anyway; the others
-    # are confined to their folder and have to be given it.
+    # `lookup` is the folder the prompt names. A launcher can run the model somewhere else; then Neon and Grok,
+    # which read only the folders they are given, get this one too. Codex's read-only sandbox reads it anyway.
+    more_dirs = ["--add-dir", str(lookup)] if lookup and Path(lookup).resolve() != Path(workdir).resolve() else []
     if source == "codex":
         if shutil.which("codex") is None:
             raise RuntimeError("codex CLI not found on PATH")
@@ -377,7 +390,7 @@ def run_external(source, prompt_file, workdir, timeout, lookup=None):
             proc = subprocess.run(cmd, stdin=fh, capture_output=True, text=True,
                                   cwd=str(workdir), timeout=timeout)
     elif source == "neon":
-        return _run_agy(prompt_file, workdir, timeout, lookup)
+        return _run_agy(prompt_file, workdir, timeout, more_dirs)
     else:
         if shutil.which("claude") is None:
             raise RuntimeError("claude CLI not found on PATH")
@@ -404,9 +417,7 @@ def run_external(source, prompt_file, workdir, timeout, lookup=None):
         cmd = ["claude", "-p", "--bare", "--model", model, "--tools", "Read,Grep,Glob",
                "--no-session-persistence", "--setting-sources", "",
                "--strict-mcp-config", "--disable-slash-commands",
-               "--output-format", "stream-json", "--verbose"]
-        if lookup:
-            cmd += ["--add-dir", str(lookup)]
+               "--output-format", "stream-json", "--verbose", *more_dirs]
         if source in OPENROUTER_EFFORT:
             cmd += ["--effort", OPENROUTER_EFFORT[source]]
         with open(prompt_file) as fh:
@@ -450,27 +461,23 @@ def final_turn_text(stream):
     return texts[-1]
 
 
-def _run_agy(prompt_file, workdir, timeout, lookup=None):
+def _run_agy(prompt_file, workdir, timeout, more_dirs=()):
     if shutil.which("agy") is None:
         raise RuntimeError("agy (Antigravity CLI) not found on PATH")
     # AIDEV-NOTE: agy's -p takes the prompt as an argv value, and prompts run ~300KB,
     # so the prompt goes in on stdin as one stream-json `user` event instead. --sandbox
     # plus the default (request-review) permission mode makes file writes ERROR in print
-    # mode while reads still work — do NOT add --dangerously-skip-permissions. Reads are
-    # confined to cwd + --add-dir dirs, and a denied read ends the turn with an EMPTY answer,
-    # so the workspace's parent is added: candidates import shared modules from it (e.g.
-    # trading-strategies/orthogonal_signals.py), as codex's read-only sandbox allows. --mode plan
+    # mode while reads still work — do NOT add --dangerously-skip-permissions. It is
+    # given the board's cleaned copy, shared modules included. --mode plan
     # returns an empty response. Gemini 4 Argon was NOT usable via OpenRouter + claude -p (empty
     # result, Oct 18 2026), hence agy. Needs `agy` signed in.
     # Shell is denied (that denial is what keeps the run read-only), and Gemini quits with an
     # empty answer when its first `ls` is refused — so steer it to the file tools up front.
     content = NEON_PREFACE + Path(prompt_file).read_text()
     msg = json.dumps({"event": "user", "message": {"role": "user", "content": content}})
-    cmd = ["agy", "--model", NEON_MODEL, "--sandbox", "--add-dir", str(Path(workdir).resolve().parent),
+    cmd = ["agy", "--model", NEON_MODEL, "--sandbox", "--add-dir", str(Path(workdir).resolve()), *more_dirs,
            "--disable-slash-commands",
            "--input-format", "stream-json", "--output-format", "stream-json"]
-    if lookup:
-        cmd += ["--add-dir", str(lookup)]
     proc = subprocess.run(cmd, input=msg + "\n", capture_output=True, text=True,
                           cwd=str(workdir), timeout=timeout)
     result = None
@@ -559,24 +566,25 @@ def main():
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     prompt_file = out.with_suffix(out.suffix + ".prompt.txt")
-    lookup = None
+    room, ideas = None, load_ideas(ws)
     if clean:
-        prompt = build_clean_prompt(ctx, ids, leader_code(ws, ctx), ws.clean_start_stretch)
+        ws.holdout = ws.holdout.for_board(ideas)
+        prompt = build_clean_prompt(ctx, ids, ws.holdout.redact_code(leader_code(ws, ctx)), ws.clean_start_stretch)
     else:
+        room = build(ws, ideas, args.extra, out, write_lookup).resolve()
+        # The notes again, because Haiku may have read them since the context was built.
+        ctx.update(room=str(room), holdout=ws.holdout.period, notes=(room / NOTES_FILE).read_text())
         if ws.idea_summaries:
-            ideas = load_ideas(ws)
-            lookup = (out.parent / "ideas").resolve()
-            write_lookup(ideas, lookup)
-            stats = stats_present(ideas, ws.idea_stats)
-            ctx["history"] = {"lines": history_lines(ideas, load_summaries(ws), ws.idea_scores, stats),
-                              "folder": lookup, "scores": ws.idea_scores, "stats": stats}
-        prompt = build_prompt(ctx, args.strategy, ids, args.frame, intents, args.extra, args.source)
+            stats = [s for s in stats_present(ideas, ws.idea_stats) if not ws.holdout.hidden_column(s)]
+            ctx["history"] = {"lines": history_lines(ideas, load_summaries(ws), ws.holdout, ws.idea_scores, stats),
+                              "folder": room / "ideas", "scores": ws.idea_scores, "stats": stats}
+        prompt = build_prompt(ctx, args.strategy, ids, args.frame, intents, ws.holdout.redact(args.extra), args.source)
     prompt_file.write_text(prompt)
 
     tag = IDEA_TAGS[args.source] + (CLEAN_SUFFIX if clean else "")
     result = {"source": args.source, "idea_llm": tag, "strategy": args.strategy, "ids": ids,
               "frame": args.frame, "prompt_file": str(prompt_file),
-              "prompt_chars": prompt_file.stat().st_size}
+              "prompt_chars": prompt_file.stat().st_size, "room": str(room or "")}
 
     if args.prompt_only or args.source in SUBAGENT_SOURCES:
         result["status"] = "prompt_only"
@@ -586,11 +594,11 @@ def main():
         print(json.dumps(result))
         return
 
-    # A clean-start model runs in an empty directory, so the workspace's history is not lying around it.
-    workdir = Path(tempfile.mkdtemp(prefix="evolve-clean-")) / "work" if clean else ws.evolution_dir
-    workdir.mkdir(exist_ok=True)
+    # An external model starts in the board's cleaned copy, or for a clean start in an empty directory,
+    # so the board's history is not lying around it.
+    workdir = room or Path(tempfile.mkdtemp(prefix="evolve-clean-"))
     try:
-        code, stdout, stderr = run_external(args.source, prompt_file, workdir, args.timeout, lookup)
+        code, stdout, stderr = run_external(args.source, prompt_file, workdir, args.timeout, room)
     except subprocess.TimeoutExpired:
         result.update(status="timeout", error=f"{args.source} exceeded {args.timeout}s")
         out.write_text(json.dumps(result, indent=1)); print(json.dumps(result)); sys.exit(1)

@@ -65,7 +65,10 @@ no flag they auto-detect `evolution/config.yaml` or `./config.yaml`. The
   the notes and the findings, up to a limit per model (`DESC_BUDGET` and `NOTES_BUDGET` in
   `scripts/ideate_branch.py`). Each past idea is one line, its ID, score and a Haiku
   summary (`scripts/summarize_ideas.py`, kept in `idea-summaries.jsonl`), and an ideator can open the
-  full text by ID. When a board is over the limit, the lines are shortened before the oldest are dropped. The clean-start branch sees only the leader's code, the BRIEF and a
+  full text by ID. When a board is over the limit, the lines are shortened before the oldest are
+  dropped. Results for the held-out period (config `holdout`, default 2026) are never shown: ideators
+  read a cleaned copy of the board under `/tmp/evolve-read`.
+  The clean-start branch sees only the leader's code, the BRIEF and a
   target score, and its ideas are tagged `+clean` in `idea-LLM`, for example `opus-5.6+clean`.
   `clean_start` under `ideation_strategies` sets how many per generation, taken from
   `hill_climbing`. The default is 0 (off); the config template for new workspaces sets 2.

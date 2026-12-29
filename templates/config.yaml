@@ -166,3 +166,7 @@ llm_cli:
   # - opus-think: Claude Opus with extended thinking
   # - codex-think: GPT-5.5 high reasoning effort
   # - gpt: GPT-5.5 via Codex CLI
+
+# The period that judges winners and is not part of the score (plugin only). Ideators are never shown
+# a result for it. "" = this board has none.
+holdout: "2026"

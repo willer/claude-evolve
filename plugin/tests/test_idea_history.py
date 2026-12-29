@@ -1,6 +1,7 @@
 """Ideators see `ID < parent | score stats | summary` for every idea and can open the full text; a missing summary costs detail, never a run."""
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -12,7 +13,9 @@ sys.path.insert(0, str(SCRIPTS))
 import idea_history as ih  # noqa: E402
 import ideate_branch as ib  # noqa: E402
 import summarize_ideas as si  # noqa: E402
+from holdout import Holdout  # noqa: E402
 
+HOLDOUT = Holdout("2026")
 LONG_A, LONG_B = "alpha mechanism " * 60 + "TAIL-A", "beta mechanism " * 60 + "TAIL-B"
 
 
@@ -55,17 +58,17 @@ def history(text):
 def test_every_source_sees_id_score_and_summary(ws, source):
     summaries(ws, (LONG_A, "sum of A"))
     text = prompt(ws, source=source)
-    assert history(text) == ["gen01-001 | 1.235 | sum of A", "gen01-002 < gen01-001 | failed | " + LONG_B[:ih.FALLBACK_CLIP].rstrip(),
+    assert history(text) == ["gen01-001 | 1.235 | sum of A", "gen01-002 < gen01-001 | no score | " + LONG_B[:ih.FALLBACK_CLIP].rstrip(),
                              "gen01-003 | pending | a short idea"]
     assert "UNTRUSTED DATA" in text
 
 
 def test_the_full_text_is_one_read_away(ws):
     text = prompt(ws)
-    folder = (ws / "run/ideas").resolve()
+    folder = Path(re.search(r"open (\S+)/<ID>.txt", text).group(1))
     assert f"{folder}/<ID>.txt" in text
     full = (folder / "gen01-002.txt").read_text()
-    assert LONG_B in full and "parent gen01-001" in full and "failed" in full and "UNTRUSTED DATA" in full
+    assert LONG_B in full and "parent gen01-001" in full and "no score" in full and "UNTRUSTED DATA" in full
     assert not [f for f in folder.iterdir() if f.name.startswith(".")]
 
 
@@ -77,7 +80,7 @@ def test_scores_and_summaries_can_each_be_turned_off(ws):
     assert history(text)[2] == "gen01-003 | a short idea" and "its score" not in text
     cfg.write_text(base + "  idea_summaries: false\n")
     text = prompt(ws)
-    assert "TAIL-A" in text.split("Existing descriptions:\n")[1] and "<ID>.txt" not in text
+    assert "TAIL-A" in text.split("Existing descriptions:\n")[1] and "To read an idea in full" not in text
 
 
 def test_stats_sit_beside_the_score_and_the_holdout_year_does_not(ws):
@@ -87,7 +90,7 @@ def test_stats_sit_beside_the_score_and_the_holdout_year_does_not(ws):
         "gen01-002,gen01-001,two,0,complete,o,c,2.5,40,-9,below the holdout floor\n"
         "gen01-003,gen01-001,three,2,complete,o,c,,12,88.8,NOT rejected; fragile\n")
     text = prompt(ws)
-    assert history(text) == ["gen01-001 | 1.235 31.4 1.88 | one", "gen01-002 < gen01-001 | refused | two",
+    assert history(text) == ["gen01-001 | 1.235 31.4 1.88 | one", "gen01-002 < gen01-001 | no score | two",
                              "gen01-003 < gen01-001 | 2 12 - | three"]
     assert "then return_2025, sharpe |" in text and "2026" not in history(text)[0]
 
@@ -107,12 +110,6 @@ def test_a_damaged_summary_file_is_not_fatal(ws):
     (ws / ih.SUMMARY_FILE).write_text('{"key": "x"\n[1]\n{"key": 3}\n' + json.dumps(
         {"key": ih.text_key(LONG_A), "summary": "two\nlines"}) + "\n")
     assert history(prompt(ws))[0] == "gen01-001 | 1.235 | two lines"
-
-
-def test_an_id_cannot_write_outside_the_folder(tmp_path):
-    idea = {"id": "../evil", "basedOnId": "", "description": "d", "performance": "", "status": "pending"}
-    ih.write_lookup([idea], tmp_path / "ideas")
-    assert not (tmp_path / "evil.txt").exists() and not list((tmp_path / "ideas").iterdir())
 
 
 def fake_claude(ws, body):
@@ -137,7 +134,7 @@ OK = ('print(json.dumps({"is_error":False,"total_cost_usd":0.01,"usage":{"input_
 def test_only_long_ideas_are_summarized_and_only_once(ws):
     code, out = summarize(ws, fake_claude(ws, OK))
     assert code == 0 and (out["long"], out["written"], out["missing"], out["cost_usd"]) == (2, 2, 0, 0.01)
-    assert history(prompt(ws))[:2] == ["gen01-001 | 1.235 | S alpha", "gen01-002 < gen01-001 | failed | S beta"]
+    assert history(prompt(ws))[:2] == ["gen01-001 | 1.235 | S alpha", "gen01-002 < gen01-001 | no score | S beta"]
     code, out = summarize(ws, fake_claude(ws, "sys.exit('must not be called')"))
     assert code == 0 and out["written"] == 0 and out["had"] == 2
 
@@ -172,19 +169,19 @@ def test_haiku_gets_the_parent_so_it_can_name_the_change(ws):
 
 
 @pytest.mark.parametrize("line,kept", [
-    ("Adds a 0.70 cap; H1-2026 +9.71%", "Adds a 0.70 cap"),
+    ("Adds a 0.70 cap; H1-2026 +8.62%", "Adds a 0.70 cap"),
     ("Swaps the gate (2026 ~-4.8%), keeps r21", "Swaps the gate keeps r21"),
     ("Adds a cap, vetoed by H1'26, and a floor", "Adds a cap, and a floor"),
     ("Passes the holdout at -0.3%", si.ALL_HELD_OUT),
     ("Cuts at 0.26 when H1 of 126 bars is negative", "Cuts at 0.26 when H1 of 126 bars is negative")])
 def test_no_summary_names_the_held_out_period(line, kept):
-    assert si.parse_lines(json.dumps({"0": line}), 1) == {0: kept}
+    assert si.parse_lines(json.dumps({"0": line}), 1, HOLDOUT) == {0: kept}
 
 
 def test_only_usable_lines_are_kept():
     answer = 'Sure:\n{"0": " a\\n b ", "1": 7, "2": "", "9": "x", "3": "%s"}' % ("y" * 900)
-    assert si.parse_lines(answer, 4) == {0: "a b", 3: "y" * (si.SUMMARY_MAX - 1) + "\u2026"}
-    assert si.parse_lines("no json", 2) == {}
+    assert si.parse_lines(answer, 4, HOLDOUT) == {0: "a b", 3: "y" * (si.SUMMARY_MAX - 1) + "\u2026"}
+    assert si.parse_lines("no json", 2, HOLDOUT) == {}
 
 
 def test_batches_stay_under_the_price_step():

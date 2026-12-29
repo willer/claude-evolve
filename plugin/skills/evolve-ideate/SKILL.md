@@ -37,7 +37,7 @@ if mkdir "$LK" 2>/dev/null; then echo "LOCK_ACQUIRED"; else echo "LOCK_HELD"; fi
 
 If `LOCK_HELD`: tell the user ideation is already running for this workspace and stop. Otherwise continue. **Always `rm -rf "$LK"` before you finish**, including on error.
 
-**Summaries.** Then write the missing one-line summaries of long descriptions (Haiku, under a cent for a normal generation). A board's first time writes them for its whole history, about 5 minutes and 40 cents for 1,700 ideas, so give this command a 10-minute timeout:
+**Summaries.** Then write the missing one-line summaries of long descriptions (Haiku, under a cent for a normal generation). A board's first time writes them for its whole history, about 5 minutes and 40 cents for 1,700 ideas, so give this command a 10-minute timeout. The same run has Haiku point out held-out results left in the notes:
 
 ```bash
 python3 "$PLUGIN_ROOT/scripts/summarize_ideas.py" --working-dir "$WS" --max 2500
@@ -92,7 +92,9 @@ python3 "$PLUGIN_ROOT/scripts/ideate_branch.py" --working-dir "$WS" --context-fi
 
 `novel_exploration` runs as **three branches** (novel_A/B/C). All three get the same full slate of novel IDs, the same intents, and the same `--extra`, but each gets its own frame and source, and none sees the others' output. That isolation is the point: branches that see each other collapse into one wider thought. You pool their ~3× ideas in Step 4. The other strategies run one branch each.
 
-Every branch except clean start sees each existing idea as one line, `ID < parent | score stats | what it changed`, and can open the full text at `$RUN/ideas/<ID>.txt`. The script writes that folder; you can read it too when you check for duplicates in Step 4.
+Every branch except clean start sees each existing idea as one line, `ID < parent | score stats | what it changed`, and can open the full text at `<room>/ideas/<ID>.txt`, where `room` is in the branch's `<out>` JSON. You can read it too when you check for duplicates in Step 4.
+
+**Held-out results.** `room` is a cleaned copy of the board, and ideators are told to read that and not the board's own folder: no result for the held-out period (config `holdout`, default 2026) is in it or in any prompt. Never put one in `--extra`, and never use one to choose between ideas. They judge finished candidates, nothing else.
 
 Launch everything in parallel: the background script calls and the `Agent` calls all go in one message.
 

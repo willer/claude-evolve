@@ -41,6 +41,7 @@ from pathlib import Path
 
 from evolve_common import (add_workspace_args, load_workspace, parent_performance,
                            FINDING_KINDS, PLUGIN_ROOT)
+from reading_room import clean_findings, unscored_ids
 
 sys.path.insert(0, str(PLUGIN_ROOT))
 from lib.evolution_csv import EvolutionCSV
@@ -155,10 +156,11 @@ def gather_sibling_wins(ws, root, max_siblings=5, per_sibling=2):
         relevance = round(overlap / denom, 3)  # Jaccard
         scored.append({
             "workspace": sib.evolution_dir.name,
-            "brief_summary": _brief_summary(sib_brief),
+            "brief_summary": sib.holdout.redact(_brief_summary(sib_brief)),
             "relevance": relevance,
             "wins": [
-                {"id": w["id"], "performance": w["performance"], "description": w["description"]}
+                {"id": w["id"], "performance": w["performance"],
+                 "description": sib.holdout.redact(w["description"])}
                 for w in top
             ],
         })
@@ -341,7 +343,7 @@ def _load_intent_rules(ws):
                   f"'### intent: {name}' definition in {ws.intents_path}",
                   file=sys.stderr)
             sys.exit(1)
-        rules[name] = {"count": count, "rule": m.group(1).strip()}
+        rules[name] = {"count": count, "rule": ws.holdout.redact(m.group(1).strip())}
     return rules
 
 
@@ -370,14 +372,19 @@ def cmd_context(csv, ws, args):
         root = args.siblings_root or str(ws.evolution_dir.parent)
         cross = gather_sibling_wins(ws, root, max_siblings=args.sibling_count)
 
+    # AIDEV-NOTE: this is what ideators are shown, so held-out results leave it here (see holdout.py).
+    # The ideation session reads this file too, and passes what it learns on in --extra.
+    ideas = csv.get_all_ideas()
+    ws.holdout = ws.holdout.for_board(ideas)
+    clean = ws.holdout.redact
     _emit({
         "generation": generation,
         "evolution_dir": str(ws.evolution_dir),
-        "top_performers": top,
-        "brief": brief,
-        "notes": notes,
-        "findings": load_findings(ws),
-        "existing_descriptions": existing,
+        "top_performers": [{**p, "description": clean(p["description"])} for p in top],
+        "brief": clean(brief),
+        "notes": clean(notes),
+        "findings": clean_findings(load_findings(ws), unscored_ids(ideas), ws.holdout),
+        "existing_descriptions": [clean(d) for d in existing],
         "cross_evolution_wins": cross,
         "num_elites": ws.num_elites,
         "total_ideas": ws.total_ideas,
