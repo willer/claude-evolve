@@ -656,11 +656,13 @@ The parts of a prompt stay beside `--out`. A board that launches its own models 
 there the copy is `room/` beside `--out` too.
 A board whose CSV has no column for the period keeps its refusal reasons, because none is about the holdout. A holdout veto,
 a refusal and a crash all read `no score`, since naming the veto gives the result away one bit at a time.
-The board's own files are not touched, and the evaluator and promotion still use 2026. Config
-`holdout` names another period, and `holdout: ""` turns the filter off. A real-board test left about 1 leaked phrase in 5 of
+The board's own files are not touched, and the evaluator and promotion still use the held-out years. Config
+`holdout` names the first held-out year (default 2026), and every later year is held out with it, up to three
+years past today: 2027 results come in from January 1 2027 and judge winners too. Half-years and quarters count
+("H1 27", "Q1 2027", "1Q27"). `holdout: ""` turns the filter off. A real-board test left about 1 leaked phrase in 5 of
 the ones known before it, in the oldest notes and a few descriptions. What it cannot remove: parents are
 chosen among candidates that passed 2026, so the search still leans that way a little. Opus and Fable
-still get the repo's recent commit messages, so keep results out of those. Pinned by `plugin/tests/test_holdout.py`. Plugin 0.3.19.
+still get the repo's recent commit messages, so keep results out of those. Pinned by `plugin/tests/test_holdout.py`. Plugin 0.3.19, later years 0.3.20.
 
 **Clean start.** `clean_start` ideas per generation (default 0, so a board opts in;
 taken from `hill_climbing`, so the total is unchanged) see only the leader's code, the BRIEF and a target

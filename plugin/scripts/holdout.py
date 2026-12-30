@@ -3,13 +3,15 @@ Keeps a board's held-out results away from the models that write its ideas.
 
 A holdout judges winners, so an ideator that reads a held-out result can aim at it, and passing
 then proves little. The board's own files keep every result; ideators get text that went through
-`redact` or `redact_code`, and rows without the held-out columns. Config `holdout` names the period
-(default "2026"; "" turns this off).
+`redact` or `redact_code`, and rows without the held-out columns. Config `holdout` names the first
+held-out year (default "2026"; "" turns this off). Every later year is held out too: its results come in after
+the board's score was fixed, and winners are judged on them.
 """
 
 import io
 import re
 import tokenize
+from datetime import date
 
 REMOVED = "[held-out result removed]"
 MONTH = r"(?:Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sept?|Oct|Nov|Dec)[a-z]*"
@@ -39,14 +41,24 @@ class Holdout:
         """`values`: the board's own held-out results, as fractions, so a bare copy of one is caught too.
         `recorded`: the board keeps such results. If not, "misses both gates" is about its other gates."""
         self.period = str(period or "").strip()
+        self.years, self.label = [self.period], self.period
+        if re.fullmatch(r"(?:19|20)\d\d", self.period):
+            # Three years past today, for forecasts. More would catch plain numbers such as 2048.
+            first = int(self.period)
+            self.years = [str(y) for y in range(first, max(first, date.today().year) + 4)]
+            self.label = f"{self.period} and later"
         self.recorded = recorded
         self.values = {f"{abs(v):.{n}f}" for v in values for n in range(1, 17)}
         self.percents = {f"{abs(v) * 100:.{n}f}" for v in values for n in range(1, 17)}
         if self.period:
-            yy = re.escape(self.period[-2:])
-            year = re.escape(self.period)
-            self.names = re.compile(rf"(?<!\d){year}(?!\d)|\bH[12][-\s/'\u2019]*{yy}\b|\b{yy}[-\s]?H[12]\b|['\u2019]{yy}\b"
-                                    rf"|\b[12]H[-\s'\u2019]?{yy}\b", re.IGNORECASE)
+            first = re.escape(self.period[-2:])
+            year = f"(?:{'|'.join(map(re.escape, self.years))})"
+            yy = f"(?:{'|'.join(re.escape(y[-2:]) for y in self.years)})"
+            # "2027", "H1 27" and "Q3'28", but not "0.2027", "Q4 28%", "1h30" or the quoted number '28'.
+            later = rf"{yy}\b(?!\s?(?:%|pp\b|x\b)|[.,]\d|['\"\u2019])"
+            self.names = re.compile(rf"(?<!\d)(?<!(?<![\d.])\d\.){year}(?!\d)|\bH[12][-\s/'\u2019]*{first}\b|(?<!\d\.)\b{first}[-\s]?H[12]\b|['\u2019]{first}\b"
+                                    rf"|\b[12]H[-\s'\u2019]?{first}\b|(?-i:\b(?:H[12]|Q[1-4])[-\s/'\u2019]*{later}|(?<!\d\.)\b{yy}[-\s]?(?:H[12]|Q[1-4])\b"
+                                    rf"|\b(?:[12]H|[1-4]Q)[-\s'\u2019]?{later}|['\u2019]{later})", re.IGNORECASE)
             self.date = re.compile(rf"(?<!\d){year}[-/]\d\d(?:[-/]\d\d)?\b|\b{MONTH}\s+(?:\d{{1,2}},?\s+)?{year}\b"
                                    rf"|\b(?:19|20)\d\d\s?(?:to|through|-|\u2013)\s?{year}\b(?![-/]\d)|\b20\d\d-{yy}\b", re.IGNORECASE)
             self.assigned = re.compile(rf"([\w\"']*{year}\w*[\"']?\s*[=:]\s*~?[\"']?)[-+]?\d+\.\d+(?:e-?\d+)?")
@@ -73,7 +85,7 @@ class Holdout:
             # A launcher may have dropped the columns and left the refusals in.
             recorded = recorded or bool(SEALED.search(row.get("rejection_reason") or ""))
             for name, value in row.items():
-                if name and self.period in name:
+                if name and self._held_year(name):
                     recorded = True
                     try:
                         values.append(float(value))
@@ -176,7 +188,10 @@ class Holdout:
         code, mark, comment = line.partition("#")
         return code + mark + self.redact(comment) if mark else line
 
+    def _held_year(self, name):
+        return any(y in name for y in self.years)
+
     def hidden_column(self, name):
         """True for a CSV column that holds a held-out result, or text that can quote one."""
-        return bool(self.period) and (self.period in name or bool(re.search(r"hold_?out|sealed|veto", name, re.IGNORECASE))
+        return bool(self.period) and (self._held_year(name) or bool(re.search(r"hold_?out|sealed|veto", name, re.IGNORECASE))
                                       or name in ("rejection_reason", "validation_error", "error", "notes"))

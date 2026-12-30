@@ -295,7 +295,7 @@ def _history_block(history, source):
 def _room_block(room, period):
     held = (f" Results for {period} are held out to judge the winners and are left out of that copy on purpose. Read the "
             f"copy, not the board's own folder, and do not look those results up, work them out or design for them. "
-            f"If you check something in code, leave all {period} data out of it." if period else "")
+            f"If you check something in code, leave all data for {period} out of it." if period else "")
     return (f"A copy of the board's files is in {room}: evolution.csv, the code of every candidate (evolution_<ID>.py), the "
             "BRIEF, notes, findings, the parent folder's files in shared/ (so ../X is shared/X), and each idea's full text in ideas/<ID>.txt." + held)
 
@@ -573,7 +573,7 @@ def main():
     else:
         room = build(ws, ideas, args.extra, out, write_lookup).resolve()
         # The notes again, because Haiku may have read them since the context was built.
-        ctx.update(room=str(room), holdout=ws.holdout.period, notes=(room / NOTES_FILE).read_text())
+        ctx.update(room=str(room), holdout=ws.holdout.label, notes=(room / NOTES_FILE).read_text())
         if ws.idea_summaries:
             stats = [s for s in stats_present(ideas, ws.idea_stats) if not ws.holdout.hidden_column(s)]
             ctx["history"] = {"lines": history_lines(ideas, load_summaries(ws), ws.holdout, ws.idea_scores, stats),

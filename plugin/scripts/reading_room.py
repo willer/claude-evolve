@@ -7,7 +7,7 @@ It is READ_ROOT/boards/<board>/ for the evolve-ideate skill. A board with a laun
 models one folder to read, the one it passes as --out, so for those it is `room/` beside --out.
 
 There are no price or equity files in it. The board itself is never changed. Nothing stops a model that
-runs code from opening the board or its 2026 prices; the prompt tells it not to.
+runs code from opening the board or its prices for the held-out years; the prompt tells it not to.
 """
 
 import csv
@@ -75,7 +75,7 @@ def _copy_code(sources, folder, holdout):
     now, plain, changed = {}, [], []
     for src in sources:
         stat = src.stat()
-        now[src.name] = [stat.st_mtime_ns, stat.st_size, holdout.period, version]
+        now[src.name] = [stat.st_mtime_ns, stat.st_size, holdout.years, version]
         if seen.get(src.name) != now[src.name] or not (folder / src.name).exists():
             changed.append(src)
     if len(changed) > 100:  # a board's first time: 12,000 files take 8 minutes on one core

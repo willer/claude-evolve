@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ SCRIPTS = PLUGIN / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import ideate_branch as ib  # noqa: E402
 from holdout import REMOVED, Holdout  # noqa: E402
+from idea_history import text_key  # noqa: E402
 from notes_filter import without  # noqa: E402
 from reading_room import clean_rows  # noqa: E402
 
@@ -116,6 +118,40 @@ def test_a_held_out_result_goes_and_the_rest_stays(text, figure, stays):
 @pytest.mark.parametrize("text", KEPT)
 def test_dates_and_ordinary_trading_words_stay(text):
     assert H.redact(text) == text
+
+
+def moved(text, year):
+    return text.replace("2026", year).replace("2022-26", f"2022-{year[-2:]}")
+
+
+@pytest.mark.parametrize("year", ["2027", "2028"])
+@pytest.mark.parametrize("text,figure,stays", [c for c in LEAKS + MISSED if moved(c[0], "") != c[0]])
+def test_every_later_year_is_held_out_too(text, figure, stays, year):
+    clean = H.redact(moved(text, year))
+    assert figure not in clean and stays in clean and REMOVED in clean
+
+
+@pytest.mark.parametrize("text", [moved(t, "2027") for t in KEPT] + [
+    "sell half when Q4 28% of days are down", "it re-enters after 1h30", "a 'top 27' cut", "uses 2048 paths and 2,027 bars", "a cutoff of 0.2027 and a floor of -1.2028", "a cutoff of 0.2026", "a weight of 0.28-H2 and 0.26 H1",
+    "the 1987 crash and 2008", "Q3 27.5 is the median", "2025 +31% and 2024 +12%"])
+def test_later_dates_and_ordinary_numbers_stay(text):
+    assert H.redact(text) == text
+
+
+@pytest.mark.parametrize("when", ["In Q1 2027", "In Q1 27", "In 1Q27", "In 27Q1", "In H1 27", "In H1-2027", "In 27-H1", "In 1H27", "In '27",
+                                  "In 2027", "In Q3 2026", "In Q3'26", "In Q1/28", "To 31.12.2027", "By 1.2.2026"])
+def test_half_years_and_quarters_are_the_held_out_period(when):
+    assert H.redact(f"Uses r21. {when} it made +8%.") == f"Uses r21. {REMOVED}"
+
+
+def test_the_held_out_years_move_on_with_the_calendar(monkeypatch):
+    class Later(date):
+        @classmethod
+        def today(cls):
+            return cls(2033, 1, 1)
+    monkeypatch.setattr("holdout.date", Later)
+    later = Holdout("2026")
+    assert "+8%" not in later.redact("In 2033 it made +8%.") and later.hidden_column("return_2033") and "+8%" in later.redact("In 2025 it made +8%.")
 
 
 def test_a_rule_keeps_its_other_limits_and_the_next_sentence():
@@ -239,6 +275,21 @@ def test_no_held_out_figure_reaches_any_source(ws, source, strategy):
     after = {f: f.read_bytes() for f in ws.rglob("*") if f.is_file()}
     assert before == {f: b for f, b in after.items() if f.name != ".evolution.csv.lock"} or before.items() <= after.items()
     assert b"-88.8" in (ws / "evolution.csv").read_bytes()
+
+
+def test_no_2027_figure_reaches_an_ideator(ws):
+    """The same board in 2027: every place that held a 2026 figure has one for 2027 as well."""
+    for f in [*ws.rglob("*.md"), *ws.rglob("*.py"), ws / "findings.jsonl", ws / "evolution.csv", ws.parent / "shared_mod.py"]:
+        f.write_text(f.read_text().replace("2026", "2027"))
+    text = "gen01-001 was rebuilt with a slower exit. " * 9
+    with (ws / "evolution.csv").open("a") as fh:
+        fh.write(f"gen01-005,gen01-001,{text},1.2,complete,o,c,1.1,20,55.5,\n")
+    (ws / "idea-summaries.jsonl").write_text(json.dumps({"key": text_key(text), "summary": "slower exit; Q1 2027 +66.6%"}) + "\n")
+    out, run = branch(ws, "--extra", "gen01-001 made Q1 27 +77.7%; try trend")
+    seen = everything_under(run) + everything_under(out["room"])
+    assert [b for b in BAD if b in seen] == [] and "slower exit" in Path(out["prompt_file"]).read_text()
+    assert "return_2027" not in (Path(out["room"]) / "evolution.csv").read_text() and "2026 and later" in Path(out["prompt_file"]).read_text()
+    assert "-88.8" in (ws / "evolution.csv").read_text()
 
 
 def test_a_veto_looks_like_any_other_idea_with_no_score(ws):

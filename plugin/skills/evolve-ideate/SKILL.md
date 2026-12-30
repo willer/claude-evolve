@@ -94,7 +94,7 @@ python3 "$PLUGIN_ROOT/scripts/ideate_branch.py" --working-dir "$WS" --context-fi
 
 Every branch except clean start sees each existing idea as one line, `ID < parent | score stats | what it changed`, and can open the full text at `<room>/ideas/<ID>.txt`, where `room` is in the branch's `<out>` JSON. You can read it too when you check for duplicates in Step 4.
 
-**Held-out results.** `room` is a cleaned copy of the board, and ideators are told to read that and not the board's own folder: no result for the held-out period (config `holdout`, default 2026) is in it or in any prompt. Never put one in `--extra`, and never use one to choose between ideas. They judge finished candidates, nothing else.
+**Held-out results.** `room` is a cleaned copy of the board, and ideators are told to read that and not the board's own folder: no result for the held-out years (config `holdout`, default 2026 and every later year) is in it or in any prompt. Never put one in `--extra`, and never use one to choose between ideas. They judge finished candidates, nothing else.
 
 Launch everything in parallel: the background script calls and the `Agent` calls all go in one message.
 

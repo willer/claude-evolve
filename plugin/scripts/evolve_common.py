@@ -89,7 +89,7 @@ except ImportError:
 # Greenhouse shows, less return_2026. That year is the trading boards' pass/fail holdout, and an
 # ideator that sees it can tune to it. A board sets its own list with `idea_stats`.
 IDEA_STATS = ["yearly_return", "return_2025", "sharpe", "max_drawdown"]
-# The held-out period whose results ideators never see. A board sets its own with `holdout`.
+# The first held-out year. Ideators never see a result for it or any later year. A board sets its own with `holdout`.
 HOLDOUT = "2026"
 
 
